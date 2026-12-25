@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TabiJP" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%231E3A5F'/%3E%3Ccircle cx='88' cy='32' r='14' fill='%23D94E3B'/%3E%3Ctext x='56' y='82' font-size='58' text-anchor='middle' fill='%23FAF8F5' font-family='sans-serif' font-weight='700'%3E旅%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231E3A5F'/%3E%3Ccircle cx='132' cy='48' r='20' fill='%23D94E3B'/%3E%3Ctext x='84' y='124' font-size='86' text-anchor='middle' fill='%23FAF8F5' font-family='sans-serif' font-weight='700'%3E旅%3C/text%3E%3C/svg%3E" />
+  <title>TabiJP · Travel Japanese &amp; Mistake Trainer</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EFE9;
+      --ink: #1C2532;
+      --ink-muted: #5F6B7A;
+      --indigo: #1E3A5F;
+      --indigo-soft: #EBF1F8;
+      --vermilion: #D94E3B;
+      --vermilion-soft: #FDECE9;
+      --matcha: #2B7A58;
+      --matcha-soft: #E8F5EE;
+      --amber: #C97A16;
+      --amber-soft: #FDF3E3;
+      --border: #E6E0D6;
+      --shadow: 0 8px 24px rgba(28, 37, 50, 0.07);
+      --radius: 18px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100%;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(78px + var(--safe-bottom));
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(250, 248, 245, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 12px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(230, 224, 214, 0.65);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--indigo);
+      color: #FAF8F5;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .brand-badge::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--vermilion);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+      background: var(--surface-soft);
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 16px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin: 3px 0 0;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-bottom: 14px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      height: 7px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--indigo), #335E96);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Flashcard */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      position: relative;
+    }
+
+    .card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+
+    .badge-context {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .badge-mistake {
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+    }
+
+    .badge-kana {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .badge-new {
+      background: var(--matcha-soft);
+      color: var(--matcha);
+    }
+
+    .prompt-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .prompt-text {
+      font-size: 23px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .prompt-text.katakana-big {
+      font-size: 38px;
+      text-align: center;
+      padding: 14px 0 8px;
+      letter-spacing: 0.06em;
+      color: var(--indigo);
+    }
+
+    .hint-box {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    .hint-btn {
+      background: none;
+      border: 1px dashed var(--border);
+      color: var(--ink-muted);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Answer Area */
+    .answer-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 18px 0 16px;
+    }
+
+    .ja-main {
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--indigo);
+      line-height: 1.4;
+      margin: 0 0 4px;
+    }
+
+    .ja-kanji {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin: 0 0 4px;
+    }
+
+    .ja-romaji {
+      font-size: 15px;
+      color: var(--vermilion);
+      font-weight: 600;
+      margin: 0 0 10px;
+    }
+
+    .ja-meaning {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .audio-row {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .audio-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .audio-btn.secondary {
+      background: var(--surface-soft);
+      color: var(--ink);
+      flex: 0.7;
+    }
+
+    .audio-btn:active {
+      transform: scale(0.98);
+    }
+
+    .tip-box {
+      background: #FFF9EE;
+      border: 1px solid #F2DFC0;
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #5C431C;
+    }
+
+    .tip-box strong {
+      color: #3D2A0C;
+    }
+
+    /* Primary & Rating Buttons */
+    .btn {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 14px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      color: #FFFFFF;
+    }
+
+    .btn-vermilion {
+      background: var(--vermilion);
+      color: #FFFFFF;
+    }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-sm {
+      width: auto;
+      min-height: 36px;
+      padding: 0 13px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .reveal-wrap {
+      margin-top: 16px;
+    }
+
+    .rating-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .rate-btn {
+      min-height: 56px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      padding: 6px 4px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .rate-btn span {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .rate-btn:active {
+      transform: scale(0.96);
+    }
+
+    .rate-again { background: var(--vermilion-soft); color: var(--vermilion); border-color: #F6C5BD; }
+    .rate-hard  { background: var(--amber-soft); color: var(--amber); border-color: #F3D7AA; }
+    .rate-good  { background: var(--matcha-soft); color: var(--matcha); border-color: #BCE2CE; }
+    .rate-easy  { background: var(--indigo-soft); color: var(--indigo); border-color: #C4D6EB; }
+
+    /* List Cards (Mistakes & Packs) */
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px 15px;
+      box-shadow: 0 2px 8px rgba(28, 37, 50, 0.04);
+    }
+
+    .list-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .list-ja {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--indigo);
+      line-height: 1.35;
+    }
+
+    .list-en {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .list-romaji {
+      font-size: 12px;
+      color: var(--vermilion);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .list-tip {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--surface-soft);
+      line-height: 1.45;
+    }
+
+    .list-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: #D7D1C7;
+      transition: 0.2s;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--matcha);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    /* Quick Drills */
+    .drill-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 13px;
+      margin-bottom: 14px;
+    }
+
+    .drill-tab {
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .drill-tab.active {
+      background: var(--surface);
+      color: var(--indigo);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .choice-grid.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .choice-btn {
+      min-height: 52px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 10px 8px;
+    }
+
+    .choice-btn.correct {
+      background: var(--matcha-soft);
+      border-color: var(--matcha);
+      color: var(--matcha);
+    }
+
+    .choice-btn.wrong {
+      background: var(--vermilion-soft);
+      border-color: var(--vermilion);
+      color: var(--vermilion);
+    }
+
+    .tile-zone {
+      min-height: 56px;
+      background: var(--surface-soft);
+      border: 1.5px dashed var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0;
+    }
+
+    .tile-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .tile {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--indigo);
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--border);
+    }
+
+    .tile:active {
+      transform: translateY(1px);
+    }
+
+    .tile.used {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .feedback-banner {
+      border-radius: 13px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .feedback-banner.ok {
+      background: var(--matcha-soft);
+      color: #1B543C;
+      border: 1px solid #BCE2CE;
+    }
+
+    .feedback-banner.err {
+      background: var(--vermilion-soft);
+      color: #8C2A1C;
+      border: 1px solid #F6C5BD;
+    }
+
+    /* Empty / Complete State */
+    .complete-card {
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .complete-emoji {
+      font-size: 44px;
+      margin-bottom: 10px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 16px 0 18px;
+    }
+
+    .stat-box {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--indigo);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px calc(8px + var(--safe-bottom));
+      z-index: 30;
+    }
+
+    .nav-btn {
+      border: none;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active {
+      color: var(--indigo);
+    }
+
+    .nav-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .nav-dot {
+      position: absolute;
+      top: 2px;
+      right: calc(50% - 20px);
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--vermilion);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 28, 40, 0.45);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 18px calc(22px + var(--safe-bottom));
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.16);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+    }
+
+    .field input, .field textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .field textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--surface-soft);
+      gap: 12px;
+    }
+
+    .setting-title {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 80;
+      transition: transform 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .session-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+      border: 1px solid #F6C5BD;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .session-banner.pack-mode {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: #C4D6EB;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: inherit;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">旅</div>
+        <div>
+          <div class="brand-title">TabiJP</div>
+          <div class="brand-sub">Travel Japanese · Mistake SRS</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="pill-stat" id="streakPill">🔥 <span id="streakNum">1</span>d</div>
+        <button class="icon-btn" id="openAddBtn" title="Add Duolingo Mistake" aria-label="Add Mistake">＋</button>
+        <button class="icon-btn" id="openSettingsBtn" title="Settings &amp; Backup" aria-label="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <main class="main" id="mainView"></main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="review">
+        <span class="nav-icon">🗂️</span>
+        <span>Review</span>
+        <span class="nav-dot" id="dueBadge" style="display:none">0</span>
+      </button>
+      <button class="nav-btn" data-tab="mistakes">
+        <span class="nav-icon">🎯</span>
+        <span>Mistakes</span>
+        <span class="nav-dot" id="mistakeBadge" style="display:none">0</span>
+      </button>
+      <button class="nav-btn" data-tab="packs">
+        <span class="nav-icon">✈️</span>
+        <span>Travel</span>
+      </button>
+      <button class="nav-btn" data-tab="drills">
+        <span class="nav-icon">⚡</span>
+        <span>Drills</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add Mistake Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">Add Duolingo / Study Mistake</h2>
+        <button class="icon-btn" onclick="closeModal('addModal')">✕</button>
+      </div>
+      <p class="section-sub" style="margin-bottom:14px">Add any sentence you missed and it will enter your Mistakes &amp; Spaced Repetition queue right away.</p>
+      <form id="addMistakeForm">
+        <div class="field">
+          <label for="fPrompt">English prompt (what you want to say)</label>
+          <input id="fPrompt" required placeholder="e.g. One iced coffee, please." />
+        </div>
+        <div class="field">
+          <label for="fJa">Correct Japanese (Hiragana / Katakana / Kanji)</label>
+          <input id="fJa" required placeholder="e.g. アイスコーヒー を ひとつ ください。" />
+        </div>
+        <div class="field">
+          <label for="fRomaji">Romaji (optional)</label>
+          <input id="fRomaji" placeholder="e.g. Aisu koohii o hitotsu kudasai." />
+        </div>
+        <div class="field">
+          <label for="fTip">Why I missed it / Memory tip (optional)</label>
+          <textarea id="fTip" placeholder="e.g. Remember を before ください, not ですか!"></textarea>
+        </div>
+        <button type="submit" class="btn btn-vermilion">Save to Mistakes &amp; SRS</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">Settings &amp; Backup</h2>
+        <button class="icon-btn" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Show Romaji on answers</div>
+          <div class="setting-desc">Turn off once Hiragana &amp; Katakana feel comfy</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setRomaji"><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Show natural Kanji line</div>
+          <div class="setting-desc">See real-world spelling alongside Hiragana</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setKanji"><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Auto-play Japanese audio</div>
+          <div class="setting-desc">Speak phrase automatically when showing answer</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setAutoAudio"><span class="slider"></span></label>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Slow voice by default (0.75x)</div>
+          <div class="setting-desc">Easier to catch every syllable while starting</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setSlowAudio"><span class="slider"></span></label>
+      </div>
+
+      <div style="margin-top:16px">
+        <div class="setting-title" style="margin-bottom:6px">Progress Backup (iPhone / Mac)</div>
+        <div class="setting-desc" style="margin-bottom:10px">Copy your backup text to save progress or move devices.</div>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button class="btn btn-soft btn-sm" style="flex:1" onclick="exportProgress()">Copy Backup</button>
+          <button class="btn btn-soft btn-sm" style="flex:1" onclick="importProgressPrompt()">Restore Backup</button>
+        </div>
+        <button class="btn btn-soft btn-sm" style="width:100%; color:var(--vermilion);" onclick="resetAllProgress()">Reset All Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "tabijp_state_v1";
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    const PACKS = [
+      {
+        id: "fixes",
+        name: "My First Fixes",
+        icon: "🎯",
+        desc: "Your 4 exact gaps from the 5-min level check.",
+        defaultEnabled: true
+      },
+      {
+        id: "cafe",
+        name: "Café & Restaurant",
+        icon: "🍜",
+        desc: "Ordering food, coffee, menus, and asking for the check.",
+        defaultEnabled: true
+      },
+      {
+        id: "katakana",
+        name: "Katakana Signs & Menus",
+        icon: "🪧",
+        desc: "10 loanwords you will see everywhere in Japan.",
+        defaultEnabled: false
+      },
+      {
+        id: "getting_around",
+        name: "Station, Hotel & Shopping",
+        icon: "🚄",
+        desc: "Directions, check-in, prices, and credit cards.",
+        defaultEnabled: false
+      },
+      {
+        id: "verbs",
+        name: "Core Verbs & Wants",
+        icon: "💬",
+        desc: "Present vs. past (-masu / -mashita) and 'want to' (-tai).",
+        defaultEnabled: false
+      }
+    ];
+
+    const BASE_CARDS = [
+      // Pack 1: My First Fixes (4 cards from Level Check)
+      {
+        id: "fix_water",
+        pack: "fixes",
+        type: "phrase",
+        context: "Café · Level Check Fix #1",
+        prompt: "Excuse me, water please.",
+        hint: "Start with すみません, then [Item] を ください",
+        ja: "すみません、みず を ください。",
+        kanji: "すみません、水をください。",
+        romaji: "Sumimasen, mizu o kudasai.",
+        meaning: "Excuse me, water please.",
+        audioText: "すみません、水をください。",
+        tip: "<strong>Watch out:</strong> 水ですか asks 'Is this water?'. To <em>order</em> or request something, always use <strong>を ください</strong> (o kudasai = please give me).",
+        initialMistake: true
+      },
+      {
+        id: "fix_sushi",
+        pack: "fixes",
+        type: "grammar",
+        context: "Particles · Level Check Fix #2",
+        prompt: "I eat sushi. (Focus on the object particle)",
+        hint: "Use を (o) for the thing you eat, drink, or buy.",
+        ja: "すし を たべます。",
+        kanji: "寿司を食べます。",
+        romaji: "Sushi o tabemasu.",
+        meaning: "I eat sushi.",
+        audioText: "寿司を食べます。",
+        tip: "<strong>を vs に:</strong> Attach <strong>を</strong> (o) to what you eat, drink, or buy. Save <strong>に</strong> (ni) for destinations like にほん に いきます.",
+        initialMistake: true
+      },
+      {
+        id: "fix_station",
+        pack: "fixes",
+        type: "phrase",
+        context: "Directions · Level Check Fix #3",
+        prompt: "Where is the station?",
+        hint: "Put the PLACE first: [Place] は どこ ですか？",
+        ja: "えき は どこ ですか？",
+        kanji: "駅はどこですか？",
+        romaji: "Eki wa doko desu ka?",
+        meaning: "Where is the station?",
+        audioText: "駅はどこですか？",
+        tip: "<strong>Word order flip:</strong> Don't start with どこ! Put the place first + <strong>は</strong>, then <strong>どこ ですか？</strong> ('As for the station, where is it?').",
+        initialMistake: true
+      },
+      {
+        id: "fix_japan",
+        pack: "fixes",
+        type: "grammar",
+        context: "Verbs · Level Check Fix #4",
+        prompt: "I want to go to Japan.",
+        hint: "にほん に + いきたい です (-tai = want to)",
+        ja: "にほん に いきたい です。",
+        kanji: "日本に行きたいです。",
+        romaji: "Nihon ni ikitai desu.",
+        meaning: "I want to go to Japan.",
+        audioText: "日本に行きたいです。",
+        tip: "<strong>3 verb endings to spot:</strong> いきます (go) · いきました (went — <strong>ました</strong> = past) · いきたいです (want to go — <strong>たい</strong> = want).",
+        initialMistake: true
+      },
+
+      // Pack 2: Café & Restaurant
+      {
+        id: "cafe_coffee",
+        pack: "cafe",
+        type: "phrase",
+        context: "Café · Ordering",
+        prompt: "One coffee, please.",
+        hint: "コーヒー を ひとつ ください",
+        ja: "コーヒー を ひとつ ください。",
+        kanji: "コーヒーを一つください。",
+        romaji: "Koohii o hitotsu kudasai.",
+        meaning: "One coffee, please.",
+        audioText: "コーヒーを一つください。",
+        tip: "<strong>ひとつ</strong> (hitotsu = 1 item) and <strong>ふたつ</strong> (futatsu = 2 items) work for almost anything you point to on a menu!"
+      },
+      {
+        id: "cafe_this",
+        pack: "cafe",
+        type: "phrase",
+        context: "Restaurant · Pointing at Menu",
+        prompt: "This one, please. (pointing at menu)",
+        hint: "これ (this) + を ください",
+        ja: "これ を ください。",
+        kanji: "これをください。",
+        romaji: "Kore o kudasai.",
+        meaning: "This one, please.",
+        audioText: "これをください。",
+        tip: "Your #1 travel lifesaver! Point at any photo on a menu or pastry in a display case and say <strong>これ を ください</strong>."
+      },
+      {
+        id: "cafe_menu",
+        pack: "cafe",
+        type: "phrase",
+        context: "Restaurant · Seating",
+        prompt: "A menu, please.",
+        hint: "Katakana: メニュー + を ください",
+        ja: "メニュー を ください。",
+        kanji: "メニューをください。",
+        romaji: "Menyuu o kudasai.",
+        meaning: "A menu, please.",
+        audioText: "メニューをください。",
+        tip: "Need an English menu? Add <strong>えいご の</strong> (eigo no = English): えいご の メニュー は ありますか？"
+      },
+      {
+        id: "cafe_check",
+        pack: "cafe",
+        type: "phrase",
+        context: "Restaurant · Paying",
+        prompt: "The check / bill, please.",
+        hint: "おかいけい + おねがいします",
+        ja: "おかいけい おねがいします。",
+        kanji: "お会計お願いします。",
+        romaji: "Okaikei onegaishimasu.",
+        meaning: "Check, please.",
+        audioText: "お会計お願いします。",
+        tip: "<strong>おねがいします</strong> (onegaishimasu) is a super polite 'please' for services, bills, check-in, and ordering."
+      },
+      {
+        id: "cafe_delicious",
+        pack: "cafe",
+        type: "phrase",
+        context: "Restaurant · Compliment",
+        prompt: "It's delicious!",
+        hint: "おいしい です",
+        ja: "おいしい です！",
+        kanji: "美味しいです！",
+        romaji: "Oishii desu!",
+        meaning: "It's delicious!",
+        audioText: "美味しいです！",
+        tip: "Chefs and staff love hearing this! When leaving a restaurant, you can also say <strong>ごちそうさまでした</strong> (Thank you for the meal)."
+      },
+      {
+        id: "cafe_recommend",
+        pack: "cafe",
+        type: "phrase",
+        context: "Restaurant · Asking Staff",
+        prompt: "What do you recommend?",
+        hint: "おすすめ (recommendation) は なんですか？",
+        ja: "おすすめ は なんですか？",
+        kanji: "おすすめは何ですか？",
+        romaji: "Osusume wa nan desu ka?",
+        meaning: "What do you recommend?",
+        audioText: "おすすめは何ですか？",
+        tip: "Same pattern as <strong>[Topic] は どこですか？</strong> — just swap どこ (where) for <strong>なん</strong> (what)!"
+      },
+      {
+        id: "cafe_two",
+        pack: "cafe",
+        type: "phrase",
+        context: "Restaurant · Entering",
+        prompt: "Table for two, please. (Just 'two people')",
+        hint: "ふたり です (1 person = ひとり, 2 people = ふたり)",
+        ja: "ふたり です。",
+        kanji: "二人です。",
+        romaji: "Futari desu.",
+        meaning: "Two people.",
+        audioText: "二人です。",
+        tip: "When staff ask なんめいさま ですか (How many people?), hold up fingers and say <strong>ひとり です</strong> (1) or <strong>ふたり です</strong> (2)."
+      },
+      {
+        id: "cafe_thanks",
+        pack: "cafe",
+        type: "phrase",
+        context: "Everyday · Polite",
+        prompt: "Thank you very much.",
+        hint: "ありがとう ございます",
+        ja: "ありがとう ございます。",
+        kanji: "ありがとうございます。",
+        romaji: "Arigatou gozaimasu.",
+        meaning: "Thank you very much.",
+        audioText: "ありがとうございます。",
+        tip: "Add <strong>ございます</strong> with staff, strangers, and hotel reception to sound warm and polite."
+      },
+
+      // Pack 3: Katakana Signs & Menus (Front = Katakana!)
+      {
+        id: "kata_hotel",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Sign / Map",
+        prompt: "ホテル",
+        hint: "ホ (ho) · テ (te) · ル (ru)",
+        ja: "ホテル",
+        romaji: "Hoteru",
+        meaning: "Hotel",
+        audioText: "ホテル",
+        tip: "Remember <strong>ル</strong> (ru) has two strokes like a tree root, while <strong>レ</strong> (re) is one smooth stroke."
+      },
+      {
+        id: "kata_coffee",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Café Menu",
+        prompt: "コーヒー",
+        hint: "コ (ko) ー · ヒ (hi) ー",
+        ja: "コーヒー",
+        romaji: "Koohii",
+        meaning: "Coffee",
+        audioText: "コーヒー",
+        tip: "The horizontal dash <strong>ー</strong> always stretches the vowel right before it: ko-o-hi-i."
+      },
+      {
+        id: "kata_toilet",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Essential Sign",
+        prompt: "トイレ",
+        hint: "ト (to) · イ (i) · レ (re)",
+        ja: "トイレ",
+        romaji: "Toire",
+        meaning: "Restroom / Toilet",
+        audioText: "トイレ",
+        tip: "Combine with your pattern: <strong>トイレ は どこ ですか？</strong> (Where is the restroom?)"
+      },
+      {
+        id: "kata_menu",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Restaurant",
+        prompt: "メニュー",
+        hint: "メ (me) · ニ (ni) ュ (yu) ー",
+        ja: "メニュー",
+        romaji: "Menyuu",
+        meaning: "Menu",
+        audioText: "メニュー",
+        tip: "Small <strong>ュ</strong> blends with <strong>ニ</strong> to make 'nyu', and <strong>ー</strong> stretches it to 'nyuu'."
+      },
+      {
+        id: "kata_restaurant",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Sign",
+        prompt: "レストラン",
+        hint: "レ (re) ス (su) ト (to) ラ (ra) ン (n)",
+        ja: "レストラン",
+        romaji: "Resutoran",
+        meaning: "Restaurant",
+        audioText: "レストラン",
+        tip: "Notice <strong>ン</strong> (n) at the end — its stroke sweeps <em>upward</em> from bottom-left (unlike ソ 'so')."
+      },
+      {
+        id: "kata_taxi",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Transport",
+        prompt: "タクシー",
+        hint: "タ (ta) ク (ku) シ (shi) ー",
+        ja: "タクシー",
+        romaji: "Takushii",
+        meaning: "Taxi",
+        audioText: "タクシー",
+        tip: "In Japan, taxi doors open and close automatically — let the driver handle the door!"
+      },
+      {
+        id: "kata_elevator",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Station / Mall",
+        prompt: "エレベーター",
+        hint: "エ (e) レ (re) ベ (be) ー タ (ta) ー",
+        ja: "エレベーター",
+        romaji: "Erebeetaa",
+        meaning: "Elevator",
+        audioText: "エレベーター",
+        tip: "Super handy in huge train stations when carrying luggage! Ask: <strong>エレベーター は どこ ですか？</strong>"
+      },
+      {
+        id: "kata_icecream",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Café / Dessert",
+        prompt: "アイスクリーム",
+        hint: "ア (a) イ (i) ス (su) ク (ku) リ (ri) ー ム (mu)",
+        ja: "アイスクリーム",
+        romaji: "Aisukuriimu",
+        meaning: "Ice cream",
+        audioText: "アイスクリーム",
+        tip: "You'll also see <strong>アイスコーヒー</strong> (iced coffee) everywhere in summer!"
+      },
+      {
+        id: "kata_beer",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Izakaya / Menu",
+        prompt: "ビール",
+        hint: "ビ (bi) ー ル (ru)",
+        ja: "ビール",
+        romaji: "Biiru",
+        meaning: "Beer",
+        audioText: "ビール",
+        tip: "Watch the long vowel <strong>ー</strong>! ビール (biiru) = beer, while ビル (biru) = building!"
+      },
+      {
+        id: "kata_ramen",
+        pack: "katakana",
+        type: "katakana",
+        context: "Katakana · Food Sign",
+        prompt: "ラーメン",
+        hint: "ラ (ra) ー メ (me) ン (n)",
+        ja: "ラーメン",
+        romaji: "Raamen",
+        meaning: "Ramen",
+        audioText: "ラーメン",
+        tip: "Practice with your object particle: <strong>ラーメン を たべます</strong> (I eat ramen) or <strong>ラーメン を ください</strong>."
+      },
+
+      // Pack 4: Getting Around & Hotel
+      {
+        id: "nav_toilet",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Directions · Essential",
+        prompt: "Excuse me, where is the restroom?",
+        hint: "すみません、[Place] は どこ ですか？",
+        ja: "すみません、トイレ は どこ ですか？",
+        kanji: "すみません、トイレはどこですか？",
+        romaji: "Sumimasen, toire wa doko desu ka?",
+        meaning: "Excuse me, where is the restroom?",
+        audioText: "すみません、トイレはどこですか？",
+        tip: "Same winning formula as えき は どこ ですか？ Just drop <strong>トイレ</strong> into the front slot!"
+      },
+      {
+        id: "nav_price",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Shopping · Price",
+        prompt: "How much is this?",
+        hint: "これ は いくら ですか？",
+        ja: "これ は いくら ですか？",
+        kanji: "これはいくらですか？",
+        romaji: "Kore wa ikura desu ka?",
+        meaning: "How much is this?",
+        audioText: "これはいくらですか？",
+        tip: "You already aced <strong>いくらですか？</strong> in the check! Adding <strong>これ は</strong> ('this') makes it crystal clear."
+      },
+      {
+        id: "nav_card",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Shopping · Payment",
+        prompt: "Can I use a credit card?",
+        hint: "クレジットカード は つかえますか？",
+        ja: "クレジットカード は つかえますか？",
+        kanji: "クレジットカードは使えますか？",
+        romaji: "Kurejitto kaado wa tsukaemasu ka?",
+        meaning: "Can I use a credit card?",
+        audioText: "クレジットカードは使えますか？",
+        tip: "Short version that locals use too: <strong>カード は つかえますか？</strong> (Can I use card?)"
+      },
+      {
+        id: "nav_checkin",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Hotel · Front Desk",
+        prompt: "Check-in, please.",
+        hint: "チェックイン + おねがいします",
+        ja: "チェックイン おねがいします。",
+        kanji: "チェックインお願いします。",
+        romaji: "Chekkuin onegaishimasu.",
+        meaning: "Check-in, please.",
+        audioText: "チェックインお願いします。",
+        tip: "Works for check-out too: <strong>チェックアウト おねがいします</strong>!"
+      },
+      {
+        id: "nav_directions",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Directions · Listening",
+        prompt: "Straight, right, left",
+        hint: "まっすぐ · みぎ · ひだり",
+        ja: "まっすぐ · みぎ · ひだり",
+        kanji: "まっすぐ · 右 · 左",
+        romaji: "Massugu · migi · hidari",
+        meaning: "Straight · right · left",
+        audioText: "まっすぐ、右、左",
+        tip: "When you ask 〜はどこですか？, listen for these three words in the reply!"
+      },
+      {
+        id: "nav_subway",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Transport · Station",
+        prompt: "Where is the subway?",
+        hint: "ちかてつ (subway) は どこ ですか？",
+        ja: "ちかてつ は どこ ですか？",
+        kanji: "地下鉄はどこですか？",
+        romaji: "Chikatetsu wa doko desu ka?",
+        meaning: "Where is the subway?",
+        audioText: "地下鉄はどこですか？",
+        tip: "<strong>ちかてつ</strong> literally means 'under-ground iron' (地下鉄). Same <strong>〜はどこですか</strong> frame!"
+      },
+      {
+        id: "nav_slow",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Conversation · Rescue Phrase",
+        prompt: "One more time, please. (Say that again)",
+        hint: "もう いちど おねがいします",
+        ja: "もう いちど おねがいします。",
+        kanji: "もう一度お願いします。",
+        romaji: "Mou ichido onegaishimasu.",
+        meaning: "One more time, please.",
+        audioText: "もう一度お願いします。",
+        tip: "If someone speaks too fast, add <strong>ゆっくり</strong> (slowly): ゆっくり おねがいします."
+      },
+      {
+        id: "nav_english",
+        pack: "getting_around",
+        type: "phrase",
+        context: "Conversation · Rescue Phrase",
+        prompt: "I only speak a little Japanese.",
+        hint: "にほんご は すこし だけ です",
+        ja: "にほんご は すこし だけ です。",
+        kanji: "日本語は少しだけです。",
+        romaji: "Nihongo wa sukoshi dake desu.",
+        meaning: "I only speak a little Japanese.",
+        audioText: "日本語は少しだけです。",
+        tip: "Short, natural, and immediately helps people slow down and speak simply with you."
+      },
+
+      // Pack 5: Core Verbs & Wants
+      {
+        id: "verb_go_past",
+        pack: "verbs",
+        type: "grammar",
+        context: "Verbs · Present vs. Past",
+        prompt: "I go / I went (Tokyo)",
+        hint: "いきます (go) / いきました (went)",
+        ja: "いきます / いきました",
+        kanji: "行きます / 行きました",
+        romaji: "Ikimasu / Ikimashita",
+        meaning: "go (will go) / went",
+        audioText: "行きます。行きました。",
+        tip: "Swap <strong>〜ます</strong> → <strong>〜ました</strong> to turn ANY polite verb into past tense!"
+      },
+      {
+        id: "verb_eat_past",
+        pack: "verbs",
+        type: "grammar",
+        context: "Verbs · Present vs. Past",
+        prompt: "I ate ramen.",
+        hint: "ラーメン を たべました (past of たべます)",
+        ja: "ラーメン を たべました。",
+        kanji: "ラーメンを食べました。",
+        romaji: "Raamen o tabemashita.",
+        meaning: "I ate ramen.",
+        audioText: "ラーメンを食べました。",
+        tip: "Two skills combined: <strong>を</strong> for the food you eat + <strong>ました</strong> for past tense!"
+      },
+      {
+        id: "verb_drink",
+        pack: "verbs",
+        type: "phrase",
+        context: "Verbs · Everyday",
+        prompt: "I drink coffee.",
+        hint: "コーヒー を のみます",
+        ja: "コーヒー を のみます。",
+        kanji: "コーヒーを飲みます。",
+        romaji: "Koohii o nomimasu.",
+        meaning: "I drink coffee.",
+        audioText: "コーヒーを飲みます。",
+        tip: "Past tense: <strong>のみました</strong> (drank). Want to drink: <strong>のみたい です</strong>!"
+      },
+      {
+        id: "verb_buy",
+        pack: "verbs",
+        type: "phrase",
+        context: "Verbs · Shopping",
+        prompt: "I want to buy this.",
+        hint: "これ を かいたい です (かう → かいたい)",
+        ja: "これ を かいたい です。",
+        kanji: "これを買いたいです。",
+        romaji: "Kore o kaitai desu.",
+        meaning: "I want to buy this.",
+        audioText: "これを買いたいです。",
+        tip: "<strong>かいます</strong> (buy) → drop ます, add <strong>たい です</strong> → <strong>かいたい です</strong> (want to buy)!"
+      },
+      {
+        id: "verb_want_ramen",
+        pack: "verbs",
+        type: "phrase",
+        context: "Verbs · Expressing Wants",
+        prompt: "I want to eat ramen.",
+        hint: "ラーメン を たべたい です",
+        ja: "ラーメン を たべたい です。",
+        kanji: "ラーメンを食べたいです。",
+        romaji: "Raamen o tabetai desu.",
+        meaning: "I want to eat ramen.",
+        audioText: "ラーメンを食べたいです。",
+        tip: "Pattern: <strong>[Food] を たべたい です</strong>. Swap ラーメン for すし, カレー (curry), or うどん!"
+      },
+      {
+        id: "verb_kyoto",
+        pack: "verbs",
+        type: "phrase",
+        context: "Verbs · Destination に",
+        prompt: "I will go to Kyoto.",
+        hint: "Destination takes に: きょうと に いきます",
+        ja: "きょうと に いきます。",
+        kanji: "京都に行きます。",
+        romaji: "Kyouto ni ikimasu.",
+        meaning: "I will go to Kyoto.",
+        audioText: "京都に行きます。",
+        tip: "Use <strong>に</strong> (ni) after a destination when going somewhere. Compare: すし <strong>を</strong> たべます vs きょうと <strong>に</strong> いきます."
+      }
+    ];
+
+    // Quick Drill datasets
+    const PARTICLE_DRILLS = [
+      {
+        sentence: "すし [ ___ ] たべます。",
+        romaji: "Sushi ___ tabemasu.",
+        en: "I eat sushi.",
+        answer: "を",
+        options: ["は", "を", "に"],
+        audio: "寿司を食べます。",
+        explain: "Use <strong>を</strong> (o) for the direct object you eat, drink, or buy."
+      },
+      {
+        sentence: "えき [ ___ ] どこ ですか？",
+        romaji: "Eki ___ doko desu ka?",
+        en: "Where is the station?",
+        answer: "は",
+        options: ["は", "を", "に"],
+        audio: "駅はどこですか？",
+        explain: "Put the place first and mark it as the topic with <strong>は</strong> (wa)."
+      },
+      {
+        sentence: "にほん [ ___ ] いきたい です。",
+        romaji: "Nihon ___ ikitai desu.",
+        en: "I want to go to Japan.",
+        answer: "に",
+        options: ["は", "を", "に"],
+        audio: "日本に行きたいです。",
+        explain: "Use <strong>に</strong> (ni) for the destination you are going to."
+      },
+      {
+        sentence: "みず [ ___ ] ください。",
+        romaji: "Mizu ___ kudasai.",
+        en: "Water, please.",
+        answer: "を",
+        options: ["は", "を", "に"],
+        audio: "水をください。",
+        explain: "Requesting an item uses <strong>[Item] を ください</strong>."
+      },
+      {
+        sentence: "わたし [ ___ ] たなか です。",
+        romaji: "Watashi ___ Tanaka desu.",
+        en: "I am Tanaka.",
+        answer: "は",
+        options: ["は", "を", "に"],
+        audio: "私は田中です。",
+        explain: "<strong>は</strong> (wa) introduces the topic ('As for me...')."
+      },
+      {
+        sentence: "きょうと [ ___ ] いきました。",
+        romaji: "Kyouto ___ ikimashita.",
+        en: "I went to Kyoto.",
+        answer: "に",
+        options: ["は", "を", "に"],
+        audio: "京都に行きました。",
+        explain: "Destinations with いきます / いきました take <strong>に</strong> (ni)."
+      },
+      {
+        sentence: "コーヒー [ ___ ] のみます。",
+        romaji: "Koohii ___ nomimasu.",
+        en: "I drink coffee.",
+        answer: "を",
+        options: ["は", "を", "に"],
+        audio: "コーヒーを飲みます。",
+        explain: "Drinking something takes the direct object marker <strong>を</strong> (o)."
+      },
+      {
+        sentence: "トイレ [ ___ ] どこ ですか？",
+        romaji: "Toire ___ doko desu ka?",
+        en: "Where is the restroom?",
+        answer: "は",
+        options: ["は", "を", "に"],
+        audio: "トイレはどこですか？",
+        explain: "Always <strong>[Place] は どこ ですか？</strong>"
+      }
+    ];
+
+    const ORDER_DRILLS = [
+      {
+        en: "Where is the station?",
+        tiles: ["えき", "は", "どこ", "ですか？"],
+        romaji: "Eki wa doko desu ka?",
+        audio: "駅はどこですか？",
+        explain: "Place first (えき は), then question (どこ ですか？)!"
+      },
+      {
+        en: "Excuse me, water please.",
+        tiles: ["すみません、", "みず", "を", "ください。"],
+        romaji: "Sumimasen, mizu o kudasai.",
+        audio: "すみません、水をください。",
+        explain: "Attention (すみません) → Item (みず) → を → ください."
+      },
+      {
+        en: "I want to go to Japan.",
+        tiles: ["にほん", "に", "いきたい", "です。"],
+        romaji: "Nihon ni ikitai desu.",
+        audio: "日本に行きたいです。",
+        explain: "Destination (にほん に) comes before the verb (いきたい です)."
+      },
+      {
+        en: "How much is this?",
+        tiles: ["これ", "は", "いくら", "ですか？"],
+        romaji: "Kore wa ikura desu ka?",
+        audio: "これはいくらですか？",
+        explain: "Topic (これ は) first, then price question (いくら ですか？)."
+      },
+      {
+        en: "I eat sushi.",
+        tiles: ["すし", "を", "たべます。"],
+        romaji: "Sushi o tabemasu.",
+        audio: "寿司を食べます。",
+        explain: "In Japanese, the verb (たべます) always comes at the end!"
+      },
+      {
+        en: "One coffee, please.",
+        tiles: ["コーヒー", "を", "ひとつ", "ください。"],
+        romaji: "Koohii o hitotsu kudasai.",
+        audio: "コーヒーを一つください。",
+        explain: "Item + を + quantity (ひとつ) + ください."
+      }
+    ];
+
+    // App State
+    let state = loadState();
+    let currentTab = "review";
+    let sessionMode = "due"; // 'due' | 'mistakes' | 'pack:<id>'
+    let sessionQueue = [];
+    let sessionTotal = 0;
+    let sessionDone = 0;
+    let isRevealed = false;
+    let hintShown = false;
+
+    // Drill UI state
+    let activeDrill = "particles"; // 'particles' | 'order' | 'katakana'
+    let drillIdx = 0;
+    let drillAnswered = false;
+    let drillCorrect = false;
+    let drillChoice = null;
+    let orderSelected = [];
+    let orderShuffled = [];
+    let kataOptions = [];
+
+    function defaultState() {
+      const enabledPacks = {};
+      PACKS.forEach(p => enabledPacks[p.id] = p.defaultEnabled);
+      return {
+        settings: {
+          showRomaji: true,
+          showKanji: true,
+          autoAudio: false,
+          slowAudio: false
+        },
+        enabledPacks,
+        customCards: [],
+        progress: {}, // cardId -> { interval, ease, reps, lapses, due, isMistake }
+        stats: {
+          reviewsToday: 0,
+          totalReviews: 0,
+          lastStudyDate: todayKey(),
+          streak: 1
+        }
+      };
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        const merged = {
+          settings: { ...def.settings, ...(parsed.settings || {}) },
+          enabledPacks: { ...def.enabledPacks, ...(parsed.enabledPacks || {}) },
+          customCards: Array.isArray(parsed.customCards) ? parsed.customCards : [],
+          progress: parsed.progress || {},
+          stats: { ...def.stats, ...(parsed.stats || {}) }
+        };
+        // Update daily streak rollover
+        const tk = todayKey();
+        if (merged.stats.lastStudyDate !== tk) {
+          const prev = new Date(merged.stats.lastStudyDate + "T00:00:00");
+          const cur = new Date(tk + "T00:00:00");
+          const diffDays = Math.round((cur - prev) / DAY_MS);
+          if (diffDays > 1) merged.stats.streak = 0;
+          merged.stats.reviewsToday = 0;
+        }
+        return merged;
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Storage unavailable
+      }
+    }
+
+    function getAllCards() {
+      return [...BASE_CARDS, ...state.customCards];
+    }
+
+    function getCardProgress(card) {
+      if (!state.progress[card.id]) {
+        state.progress[card.id] = {
+          interval: 0,
+          ease: 2.5,
+          reps: 0,
+          lapses: card.initialMistake ? 1 : 0,
+          due: 0,
+          isMistake: Boolean(card.initialMistake || card.isCustom)
+        };
+      }
+      return state.progress[card.id];
+    }
+
+    function isCardEnabled(card) {
+      if (card.isCustom) return true;
+      return Boolean(state.enabledPacks[card.pack]);
+    }
+
+    function getDueCards() {
+      const now = Date.now();
+      return getAllCards().filter(card => {
+        if (!isCardEnabled(card)) return false;
+        const p = getCardProgress(card);
+        return p.due <= now;
+      }).sort((a, b) => {
+        const pa = getCardProgress(a);
+        const pb = getCardProgress(b);
+        // Prioritize mistakes first!
+        if (pa.isMistake !== pb.isMistake) return pa.isMistake ? -1 : 1;
+        return pa.due - pb.due;
+      });
+    }
+
+    function getMistakeCards() {
+      return getAllCards().filter(card => getCardProgress(card).isMistake);
+    }
+
+    // Speech Synthesis (iOS Safari friendly)
+    let cachedVoices = [];
+    function loadVoices() {
+      if ("speechSynthesis" in window) {
+        cachedVoices = window.speechSynthesis.getVoices() || [];
+      }
+    }
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function speakJapanese(text, forceSlow = null) {
+      if (!("speechSynthesis" in window)) {
+        showToast("Audio not supported in this browser");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ja-JP";
+        const useSlow = forceSlow !== null ? forceSlow : state.settings.slowAudio;
+        utter.rate = useSlow ? 0.72 : 0.98;
+        const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
+        const jaVoice = voices.find(v => /ja[-_]JP/i.test(v.lang) && /Kyoko|O-Ren|Hattori|Enhanced/i.test(v.name))
+          || voices.find(v => /^ja/i.test(v.lang));
+        if (jaVoice) utter.voice = jaVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showToast("Tap again to play audio");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    // Session Management
+    function startSession(mode) {
+      sessionMode = mode;
+      let cards = [];
+      if (mode === "due") {
+        cards = getDueCards();
+      } else if (mode === "mistakes") {
+        cards = getMistakeCards();
+      } else if (mode.startsWith("pack:")) {
+        const pid = mode.slice(5);
+        cards = getAllCards().filter(c => c.pack === pid);
+      }
+      sessionQueue = cards.map(c => c.id);
+      sessionTotal = sessionQueue.length;
+      sessionDone = 0;
+      isRevealed = false;
+      hintShown = false;
+      currentTab = "review";
+      render();
+    }
+
+    function getCurrentCard() {
+      if (!sessionQueue.length) return null;
+      const id = sessionQueue[0];
+      return getAllCards().find(c => c.id === id) || null;
+    }
+
+    function rateCard(quality) {
+      const card = getCurrentCard();
+      if (!card) return;
+      const p = getCardProgress(card);
+      const now = Date.now();
+
+      // Update streak
+      const tk = todayKey();
+      if (state.stats.lastStudyDate !== tk || state.stats.streak === 0) {
+        state.stats.streak = (state.stats.streak || 0) + 1;
+        state.stats.lastStudyDate = tk;
+      }
+      state.stats.reviewsToday += 1;
+      state.stats.totalReviews += 1;
+
+      sessionQueue.shift();
+
+      if (quality === "again") {
+        p.reps = 0;
+        p.lapses += 1;
+        p.interval = 0;
+        p.ease = Math.max(1.3, p.ease - 0.2);
+        p.due = now;
+        p.isMistake = true;
+        // Re-insert 2 spots later (or end of queue) so you reinforce it right away!
+        const insertAt = Math.min(2, sessionQueue.length);
+        sessionQueue.splice(insertAt, 0, card.id);
+        showToast("Flagged in Mistakes · Coming right back!");
+      } else {
+        sessionDone += 1;
+        if (quality === "hard") {
+          p.reps = Math.max(1, p.reps);
+          p.interval = p.interval === 0 ? 1 : Math.max(1, Math.round(p.interval * 1.2));
+          p.ease = Math.max(1.3, p.ease - 0.1);
+        } else if (quality === "good") {
+          p.reps += 1;
+          if (p.reps === 1) p.interval = 1;
+          else if (p.reps === 2) p.interval = 3;
+          else p.interval = Math.round(p.interval * p.ease);
+          if (p.reps >= 2) p.isMistake = false;
+        } else if (quality === "easy") {
+          p.reps += 2;
+          p.interval = p.interval === 0 ? 5 : Math.round(p.interval * p.ease * 1.3);
+          p.ease = Math.min(3.0, p.ease + 0.1);
+          p.isMistake = false;
+        }
+        p.due = now + p.interval * DAY_MS;
+      }
+
+      isRevealed = false;
+      hintShown = false;
+      saveState();
+      render();
+    }
+
+    function previewInterval(card, quality) {
+      const p = getCardProgress(card);
+      if (quality === "again") return "Now";
+      if (quality === "hard") return (p.interval === 0 ? 1 : Math.max(1, Math.round(p.interval * 1.2))) + "d";
+      if (quality === "good") {
+        const nextReps = p.reps + 1;
+        if (nextReps === 1) return "1d";
+        if (nextReps === 2) return "3d";
+        return Math.round(p.interval * p.ease) + "d";
+      }
+      if (quality === "easy") {
+        return (p.interval === 0 ? 5 : Math.round(p.interval * p.ease * 1.3)) + "d";
+      }
+      return "";
+    }
+
+    function updateBadges() {
+      const dueCount = getDueCards().length;
+      const mistakeCount = getMistakeCards().length;
+      const dueBadge = document.getElementById("dueBadge");
+      const mBadge = document.getElementById("mistakeBadge");
+      document.getElementById("streakNum").textContent = state.stats.streak || 1;
+
+      dueBadge.textContent = dueCount;
+      dueBadge.style.display = dueCount > 0 ? "grid" : "none";
+
+      mBadge.textContent = mistakeCount;
+      mBadge.style.display = mistakeCount > 0 ? "grid" : "none";
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === currentTab);
+      });
+    }
+
+    function render() {
+      updateBadges();
+      const main = document.getElementById("mainView");
+      if (currentTab === "review") renderReview(main);
+      else if (currentTab === "mistakes") renderMistakes(main);
+      else if (currentTab === "packs") renderPacks(main);
+      else if (currentTab === "drills") renderDrills(main);
+    }
+
+    function renderReview(main) {
+      // Sync default due queue if untouched
+      if (sessionMode === "due" && sessionTotal === 0 && sessionQueue.length === 0) {
+        const due = getDueCards();
+        if (due.length) {
+          sessionQueue = due.map(c => c.id);
+          sessionTotal = due.length;
+          sessionDone = 0;
+        }
+      }
+
+      const card = getCurrentCard();
+      let modeBanner = "";
+      if (sessionMode === "mistakes") {
+        modeBanner = `<div class="session-banner"><span>🎯 Mistake Drill Mode</span><button class="link-btn" onclick="startSession('due')">Exit</button></div>`;
+      } else if (sessionMode.startsWith("pack:")) {
+        const p = PACKS.find(x => x.id === sessionMode.slice(5));
+        modeBanner = `<div class="session-banner pack-mode"><span>${p ? p.icon + " " + p.name : "Pack Study"}</span><button class="link-btn" onclick="startSession('due')">Back to Due</button></div>`;
+      }
+
+      if (!card) {
+        const mistakes = getMistakeCards().length;
+        const learned = getAllCards().filter(c => getCardProgress(c).reps > 0).length;
+        main.innerHTML = `
+          ${modeBanner}
+          <div class="card complete-card">
+            <div class="complete-emoji">🎉</div>
+            <h2 class="section-title">All caught up!</h2>
+            <p class="section-sub">Great work! Your spaced repetition queue is clear. Cards will return right before you forget them.</p>
+            <div class="stat-row">
+              <div class="stat-box">
+                <div class="stat-num">${state.stats.reviewsToday}</div>
+                <div class="stat-lbl">Today</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">${learned}</div>
+                <div class="stat-lbl">Learned</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">${mistakes}</div>
+                <div class="stat-lbl">Mistakes</div>
+              </div>
+            </div>
+            <div class="stack">
+              ${mistakes > 0 ? `<button class="btn btn-vermilion" onclick="startSession('mistakes')">🎯 Drill My ${mistakes} Mistakes</button>` : ""}
+              <button class="btn btn-primary" onclick="switchTab('drills')">⚡ Do a 2-Min Quick Drill</button>
+              <button class="btn btn-soft" onclick="switchTab('packs')">✈️ Unlock More Travel Packs</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const prog = getCardProgress(card);
+      const pct = sessionTotal > 0 ? Math.min(100, Math.round((sessionDone / sessionTotal) * 100)) : 0;
+      const isKana = card.type === "katakana";
+
+      main.innerHTML = `
+        ${modeBanner}
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>${sessionDone} / ${sessionTotal} cleared</span>
+            <span>${sessionQueue.length} left</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-badges">
+            <span class="badge badge-context">${escapeHtml(card.context)}</span>
+            ${prog.isMistake ? `<span class="badge badge-mistake">🎯 Mistake Focus</span>` : ""}
+            ${isKana ? `<span class="badge badge-kana">Katakana Read</span>` : ""}
+            ${prog.reps === 0 && !prog.isMistake ? `<span class="badge badge-new">New</span>` : ""}
+          </div>
+
+          <div class="prompt-label">${isKana ? "Read this Japanese sign / menu word:" : "How do you say in Japanese?"}</div>
+          <p class="prompt-text ${isKana ? "katakana-big" : ""}">${escapeHtml(card.prompt)}</p>
+
+          ${!isRevealed && card.hint ? (
+            hintShown
+              ? `<div class="hint-box">💡 <strong>Hint:</strong> ${escapeHtml(card.hint)}</div>`
+              : `<button class="hint-btn" onclick="showHint()">💡 Need a hint?</button>`
+          ) : ""}
+
+          ${isRevealed ? `
+            <hr class="answer-divider" />
+            ${isKana ? `<p class="ja-meaning">${escapeHtml(card.meaning)}</p>` : `<p class="ja-main">${escapeHtml(card.ja)}</p>`}
+            ${!isKana && state.settings.showKanji && card.kanji && card.kanji !== card.ja ? `<p class="ja-kanji">${escapeHtml(card.kanji)}</p>` : ""}
+            ${state.settings.showRomaji && card.romaji ? `<p class="ja-romaji">${escapeHtml(card.romaji)}</p>` : ""}
+
+            <div class="audio-row">
+              <button class="audio-btn" onclick="speakCurrent(false)">🔊 Listen</button>
+              <button class="audio-btn secondary" onclick="speakCurrent(true)">🐢 Slow</button>
+            </div>
+
+            ${card.tip ? `<div class="tip-box">${card.tip}</div>` : ""}
+
+            <div class="rating-grid">
+              <button class="rate-btn rate-again" onclick="rateCard('again')">Again<span>${previewInterval(card, "again")}</span></button>
+              <button class="rate-btn rate-hard" onclick="rateCard('hard')">Hard<span>${previewInterval(card, "hard")}</span></button>
+              <button class="rate-btn rate-good" onclick="rateCard('good')">Good<span>${previewInterval(card, "good")}</span></button>
+              <button class="rate-btn rate-easy" onclick="rateCard('easy')">Easy<span>${previewInterval(card, "easy")}</span></button>
+            </div>
+          ` : `
+            <div class="reveal-wrap">
+              <button class="btn btn-primary" onclick="revealAnswer()">Show Answer</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function showHint() {
+      hintShown = true;
+      render();
+    }
+
+    function revealAnswer() {
+      isRevealed = true;
+      render();
+      if (state.settings.autoAudio) {
+        speakCurrent(null);
+      }
+    }
+
+    function speakCurrent(forceSlow) {
+      const card = getCurrentCard();
+      if (card) speakJapanese(card.audioText || card.ja, forceSlow);
+    }
+
+    function renderMistakes(main) {
+      const mistakes = getMistakeCards();
+      main.innerHTML = `
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">My Mistake Bank</h1>
+            <p class="section-sub">Cards you missed stay here until you get them right twice.</p>
+          </div>
+          <button class="btn btn-vermilion btn-sm" onclick="openModal('addModal')">＋ Add</button>
+        </div>
+
+        ${mistakes.length > 0 ? `
+          <button class="btn btn-primary" style="margin-bottom:14px" onclick="startSession('mistakes')">
+            🎯 Drill All ${mistakes.length} Mistakes Now
+          </button>
+          <div class="stack">
+            ${mistakes.map(c => `
+              <div class="list-item">
+                <div class="list-top">
+                  <div>
+                    <div class="list-ja">${escapeHtml(c.ja)}</div>
+                    <div class="list-en">${escapeHtml(c.meaning || c.prompt)}</div>
+                    ${c.romaji ? `<div class="list-romaji">${escapeHtml(c.romaji)}</div>` : ""}
+                  </div>
+                  <button class="icon-btn" onclick="speakById('${c.id}')" aria-label="Listen">🔊</button>
+                </div>
+                ${c.tip ? `<div class="list-tip">${c.tip}</div>` : ""}
+                <div class="list-actions">
+                  <span class="badge badge-context">${escapeHtml(c.context)}</span>
+                  <button class="link-btn" style="margin-left:auto; color:var(--matcha)" onclick="markMastered('${c.id}')">Mark Fixed ✓</button>
+                  ${c.isCustom ? `<button class="link-btn" style="color:var(--vermilion)" onclick="deleteCustomCard('${c.id}')">Delete</button>` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `
+          <div class="card complete-card">
+            <div class="complete-emoji">✨</div>
+            <h2 class="section-title">No active mistakes!</h2>
+            <p class="section-sub">Whenever you miss something in Duolingo or here, tap <strong>＋ Add</strong> to lock it into your memory.</p>
+            <button class="btn btn-vermilion" style="margin-top:14px" onclick="openModal('addModal')">＋ Add a Duolingo Mistake</button>
+          </div>
+        `}
+      `;
+    }
+
+    function speakById(id) {
+      const c = getAllCards().find(x => x.id === id);
+      if (c) speakJapanese(c.audioText || c.ja);
+    }
+
+    function markMastered(id) {
+      const c = getAllCards().find(x => x.id === id);
+      if (!c) return;
+      const p = getCardProgress(c);
+      p.isMistake = false;
+      p.reps = Math.max(2, p.reps);
+      p.interval = Math.max(3, p.interval);
+      p.due = Date.now() + p.interval * DAY_MS;
+      saveState();
+      showToast("Marked as fixed! Next check in " + p.interval + "d");
+      render();
+    }
+
+    function deleteCustomCard(id) {
+      state.customCards = state.customCards.filter(c => c.id !== id);
+      delete state.progress[id];
+      sessionQueue = sessionQueue.filter(cid => cid !== id);
+      saveState();
+      showToast("Removed custom card");
+      render();
+    }
+
+    function renderPacks(main) {
+      main.innerHTML = `
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Travel Packs</h1>
+            <p class="section-sub">Toggle packs into your daily SRS review, or study any pack immediately.</p>
+          </div>
+        </div>
+        <div class="stack">
+          ${PACKS.map(pack => {
+            const cards = BASE_CARDS.filter(c => c.pack === pack.id);
+            const learned = cards.filter(c => getCardProgress(c).reps > 0).length;
+            const enabled = Boolean(state.enabledPacks[pack.id]);
+            return `
+              <div class="list-item">
+                <div class="list-top">
+                  <div>
+                    <div class="list-ja" style="font-size:16.5px">${pack.icon} ${escapeHtml(pack.name)}</div>
+                    <div class="section-sub" style="margin-top:3px">${escapeHtml(pack.desc)}</div>
+                  </div>
+                  <label class="switch" title="Include in Daily Review">
+                    <input type="checkbox" ${enabled ? "checked" : ""} onchange="togglePack('${pack.id}', this.checked)">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="list-actions">
+                  <span class="badge badge-context">${cards.length} cards · ${learned} learned</span>
+                  <button class="btn btn-soft btn-sm" style="margin-left:auto" onclick="startSession('pack:${pack.id}')">Study Now →</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function togglePack(packId, isOn) {
+      state.enabledPacks[packId] = isOn;
+      saveState();
+      if (sessionMode === "due") {
+        const due = getDueCards();
+        sessionQueue = due.map(c => c.id);
+        sessionTotal = sessionQueue.length;
+        sessionDone = 0;
+      }
+      showToast(isOn ? "Added to daily review!" : "Paused from daily review");
+      updateBadges();
+    }
+
+    // Quick Drills
+    function initDrillQuestion() {
+      drillAnswered = false;
+      drillCorrect = false;
+      drillChoice = null;
+      if (activeDrill === "order") {
+        const item = ORDER_DRILLS[drillIdx % ORDER_DRILLS.length];
+        orderSelected = [];
+        orderShuffled = item.tiles.map((t, i) => ({ text: t, idx: i }));
+        // Deterministic-free shuffle that avoids already-sorted order
+        for (let tries = 0; tries < 5; tries++) {
+          orderShuffled.sort(() => Math.random() - 0.5);
+          if (orderShuffled.some((x, i) => x.idx !== i)) break;
+        }
+      } else if (activeDrill === "katakana") {
+        const kataCards = BASE_CARDS.filter(c => c.pack === "katakana");
+        const target = kataCards[drillIdx % kataCards.length];
+        const distractors = kataCards
+          .filter(c => c.id !== target.id)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3)
+          .map(c => c.meaning);
+        kataOptions = [target.meaning, ...distractors].sort(() => Math.random() - 0.5);
+      }
+    }
+
+    function selectDrillType(type) {
+      activeDrill = type;
+      drillIdx = 0;
+      initDrillQuestion();
+      render();
+    }
+
+    function nextDrill() {
+      drillIdx += 1;
+      initDrillQuestion();
+      render();
+    }
+
+    function renderDrills(main) {
+      if (activeDrill === "order" && orderShuffled.length === 0) initDrillQuestion();
+      if (activeDrill === "katakana" && kataOptions.length === 0) initDrillQuestion();
+
+      let body = "";
+
+      if (activeDrill === "particles") {
+        const q = PARTICLE_DRILLS[drillIdx % PARTICLE_DRILLS.length];
+        body = `
+          <div class="card">
+            <div class="card-badges">
+              <span class="badge badge-context">Particles · ${(drillIdx % PARTICLE_DRILLS.length) + 1}/${PARTICLE_DRILLS.length}</span>
+            </div>
+            <div class="prompt-label">Pick the right particle (は · を · に)</div>
+            <p class="prompt-text" style="font-size:24px; color:var(--indigo); margin-bottom:6px">${escapeHtml(q.sentence)}</p>
+            ${state.settings.showRomaji ? `<p class="ja-romaji" style="margin-bottom:4px">${escapeHtml(q.romaji)}</p>` : ""}
+            <p class="section-sub" style="font-size:15px; color:var(--ink); font-weight:600">"${escapeHtml(q.en)}"</p>
+
+            <div class="choice-grid three">
+              ${q.options.map(opt => {
+                let cls = "choice-btn";
+                if (drillAnswered) {
+                  if (opt === q.answer) cls += " correct";
+                  else if (opt === drillChoice) cls += " wrong";
+                }
+                return `<button class="${cls}" ${drillAnswered ? "disabled" : ""} onclick="answerParticle('${opt}')">${opt}</button>`;
+              }).join("")}
+            </div>
+
+            ${drillAnswered ? `
+              <div class="feedback-banner ${drillCorrect ? "ok" : "err"}">
+                <strong>${drillCorrect ? "✅ Spot on!" : "❌ Almost! Answer: " + q.answer}</strong><br/>
+                ${q.explain}
+              </div>
+              <div class="audio-row" style="margin-top:12px">
+                <button class="audio-btn" onclick="speakJapanese('${q.audio}')">🔊 Listen</button>
+                <button class="btn btn-primary" style="flex:1.2; min-height:44px" onclick="nextDrill()">Next →</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else if (activeDrill === "order") {
+        const q = ORDER_DRILLS[drillIdx % ORDER_DRILLS.length];
+        body = `
+          <div class="card">
+            <div class="card-badges">
+              <span class="badge badge-context">Word Order · ${(drillIdx % ORDER_DRILLS.length) + 1}/${ORDER_DRILLS.length}</span>
+            </div>
+            <div class="prompt-label">Tap words in natural Japanese order</div>
+            <p class="prompt-text" style="margin-bottom:8px">"${escapeHtml(q.en)}"</p>
+
+            <div class="tile-zone">
+              ${orderSelected.length === 0
+                ? `<span style="color:var(--ink-muted); font-size:13px">Tap tiles below to build the sentence...</span>`
+                : orderSelected.map((item, pos) => `<button class="tile" onclick="removeOrderTile(${pos})">${escapeHtml(item.text)}</button>`).join("")
+              }
+            </div>
+
+            <div class="tile-bank">
+              ${orderShuffled.map((item, sIdx) => {
+                const isUsed = orderSelected.some(s => s.idx === item.idx);
+                return `<button class="tile ${isUsed ? "used" : ""}" onclick="pickOrderTile(${sIdx})">${escapeHtml(item.text)}</button>`;
+              }).join("")}
+            </div>
+
+            ${!drillAnswered ? `
+              <div style="display:flex; gap:8px; margin-top:12px">
+                <button class="btn btn-soft" style="flex:0.6" onclick="clearOrderTiles()">Clear</button>
+                <button class="btn btn-primary" style="flex:1;${orderSelected.length < q.tiles.length ? "opacity:0.45;" : ""}" ${orderSelected.length < q.tiles.length ? "disabled" : ""} onclick="checkOrder()">Check Answer</button>
+              </div>
+            ` : `
+              <div class="feedback-banner ${drillCorrect ? "ok" : "err"}">
+                <strong>${drillCorrect ? "✅ Natural Japanese!" : "❌ Right order: " + q.tiles.join(" ")}</strong><br/>
+                ${state.settings.showRomaji ? `<em>${escapeHtml(q.romaji)}</em><br/>` : ""}
+                ${q.explain}
+              </div>
+              <div class="audio-row" style="margin-top:12px">
+                <button class="audio-btn" onclick="speakJapanese('${q.audio}')">🔊 Listen</button>
+                <button class="btn btn-primary" style="flex:1.2; min-height:44px" onclick="nextDrill()">Next →</button>
+              </div>
+            `}
+          </div>
+        `;
+      } else {
+        const kataCards = BASE_CARDS.filter(c => c.pack === "katakana");
+        const q = kataCards[drillIdx % kataCards.length];
+        body = `
+          <div class="card">
+            <div class="card-badges">
+              <span class="badge badge-kana">Katakana Speed Tap · ${(drillIdx % kataCards.length) + 1}/${kataCards.length}</span>
+            </div>
+            <div class="prompt-label">What does this sign / menu word mean?</div>
+            <p class="prompt-text katakana-big">${escapeHtml(q.prompt)}</p>
+
+            <div class="choice-grid">
+              ${kataOptions.map((opt, idx) => {
+                let cls = "choice-btn";
+                if (drillAnswered) {
+                  if (opt === q.meaning) cls += " correct";
+                  else if (opt === drillChoice) cls += " wrong";
+                }
+                return `<button class="${cls}" style="font-size:14.5px" ${drillAnswered ? "disabled" : ""} onclick="answerKata(${idx})">${escapeHtml(opt)}</button>`;
+              }).join("")}
+            </div>
+
+            ${drillAnswered ? `
+              <div class="feedback-banner ${drillCorrect ? "ok" : "err"}">
+                <strong>${drillCorrect ? "✅ Correct!" : "❌ It means: " + escapeHtml(q.meaning)}</strong> (${escapeHtml(q.romaji)})<br/>
+                ${q.tip}
+              </div>
+              <div class="audio-row" style="margin-top:12px">
+                <button class="audio-btn" onclick="speakJapanese('${q.audioText}')">🔊 Listen</button>
+                ${!drillCorrect ? `<button class="btn btn-vermilion btn-sm" onclick="flagCardMistake('${q.id}')">+ Mistakes</button>` : ""}
+                <button class="btn btn-primary" style="flex:1.1; min-height:44px" onclick="nextDrill()">Next →</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      main.innerHTML = `
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Quick Drills</h1>
+            <p class="section-sub">Fast active practice for particles, word order, and menus.</p>
+          </div>
+        </div>
+        <div class="drill-tabs">
+          <button class="drill-tab ${activeDrill === "particles" ? "active" : ""}" onclick="selectDrillType('particles')">は · を · に</button>
+          <button class="drill-tab ${activeDrill === "order" ? "active" : ""}" onclick="selectDrillType('order')">Word Order</button>
+          <button class="drill-tab ${activeDrill === "katakana" ? "active" : ""}" onclick="selectDrillType('katakana')">Katakana</button>
+        </div>
+        ${body}
+      `;
+    }
+
+    function answerParticle(choice) {
+      const q = PARTICLE_DRILLS[drillIdx % PARTICLE_DRILLS.length];
+      drillChoice = choice;
+      drillAnswered = true;
+      drillCorrect = choice === q.answer;
+      if (state.settings.autoAudio) speakJapanese(q.audio);
+      render();
+    }
+
+    function pickOrderTile(sIdx) {
+      if (drillAnswered) return;
+      const item = orderShuffled[sIdx];
+      if (!orderSelected.some(x => x.idx === item.idx)) {
+        orderSelected.push(item);
+        render();
+      }
+    }
+
+    function removeOrderTile(pos) {
+      if (drillAnswered) return;
+      orderSelected.splice(pos, 1);
+      render();
+    }
+
+    function clearOrderTiles() {
+      orderSelected = [];
+      render();
+    }
+
+    function checkOrder() {
+      const q = ORDER_DRILLS[drillIdx % ORDER_DRILLS.length];
+      if (orderSelected.length < q.tiles.length) return;
+      drillAnswered = true;
+      drillCorrect = orderSelected.map(x => x.text).join("") === q.tiles.join("");
+      if (state.settings.autoAudio) speakJapanese(q.audio);
+      render();
+    }
+
+    function answerKata(idx) {
+      const choice = kataOptions[idx];
+      const kataCards = BASE_CARDS.filter(c => c.pack === "katakana");
+      const q = kataCards[drillIdx % kataCards.length];
+      drillChoice = choice;
+      drillAnswered = true;
+      drillCorrect = choice === q.meaning;
+      if (state.settings.autoAudio) speakJapanese(q.audioText);
+      render();
+    }
+
+    function flagCardMistake(id) {
+      const c = getAllCards().find(x => x.id === id);
+      if (!c) return;
+      const p = getCardProgress(c);
+      p.isMistake = true;
+      p.due = 0;
+      saveState();
+      updateBadges();
+      showToast("Added to your Mistake Bank!");
+    }
+
+    // Navigation & Modals
+    function switchTab(tab) {
+      currentTab = tab;
+      if (tab === "review" && sessionMode !== "due" && sessionQueue.length === 0) {
+        startSession("due");
+        return;
+      }
+      if (tab === "drills") initDrillQuestion();
+      render();
+    }
+
+    function openModal(id) {
+      if (id === "settingsModal") {
+        document.getElementById("setRomaji").checked = state.settings.showRomaji;
+        document.getElementById("setKanji").checked = state.settings.showKanji;
+        document.getElementById("setAutoAudio").checked = state.settings.autoAudio;
+        document.getElementById("setSlowAudio").checked = state.settings.slowAudio;
+      }
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    // Settings handlers
+    ["setRomaji", "setKanji", "setAutoAudio", "setSlowAudio"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        state.settings.showRomaji = document.getElementById("setRomaji").checked;
+        state.settings.showKanji = document.getElementById("setKanji").checked;
+        state.settings.autoAudio = document.getElementById("setAutoAudio").checked;
+        state.settings.slowAudio = document.getElementById("setSlowAudio").checked;
+        saveState();
+        render();
+      });
+    });
+
+    // Add Mistake Form
+    document.getElementById("addMistakeForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const prompt = document.getElementById("fPrompt").value.trim();
+      const ja = document.getElementById("fJa").value.trim();
+      const romaji = document.getElementById("fRomaji").value.trim();
+      const tipRaw = document.getElementById("fTip").value.trim();
+      if (!prompt || !ja) return;
+
+      const card = {
+        id: "custom_" + Date.now(),
+        pack: "fixes",
+        type: "phrase",
+        context: "My Duolingo Mistake",
+        prompt,
+        hint: romaji ? romaji.split(" ").slice(0, 2).join(" ") + "..." : "",
+        ja,
+        romaji,
+        meaning: prompt,
+        audioText: ja.replace(/\s+/g, ""),
+        tip: tipRaw ? `<strong>My note:</strong> ${escapeHtml(tipRaw)}` : "",
+        isCustom: true,
+        initialMistake: true
+      };
+
+      state.customCards.unshift(card);
+      getCardProgress(card);
+      saveState();
+
+      // Add straight to active due session
+      if (sessionMode === "due") {
+        sessionQueue.unshift(card.id);
+        sessionTotal += 1;
+      }
+
+      e.target.reset();
+      closeModal("addModal");
+      showToast("Saved to Mistakes & SRS!");
+      render();
+    });
+
+    // Backup / Restore
+    function exportProgress() {
+      const json = JSON.stringify(state);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(json).then(() => {
+          showToast("Backup copied to clipboard!");
+        }).catch(() => {
+          window.prompt("Copy your backup text:", json);
+        });
+      } else {
+        window.prompt("Copy your backup text:", json);
+      }
+    }
+
+    function importProgressPrompt() {
+      const raw = window.prompt("Paste your backup JSON text here:");
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || !parsed.progress) throw new Error("Invalid");
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        state = loadState();
+        closeModal("settingsModal");
+        startSession("due");
+        showToast("Progress restored!");
+      } catch (e) {
+        showToast("Invalid backup format");
+      }
+    }
+
+    function resetAllProgress() {
+      if (!window.confirm("Reset all SRS progress and custom mistakes?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      closeModal("settingsModal");
+      startSession("due");
+      showToast("Progress reset");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    // Wire up header & nav
+    document.getElementById("openAddBtn").addEventListener("click", () => openModal("addModal"));
+    document.getElementById("openSettingsBtn").addEventListener("click", () => openModal("settingsModal"));
+    document.querySelectorAll(".modal-backdrop").forEach(m => {
+      m.addEventListener("click", e => {
+        if (e.target === m) m.classList.remove("open");
+      });
+    });
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Boot
+    startSession("due");
+  </script>
+</body>
+</html>
