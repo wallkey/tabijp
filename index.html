@@ -1045,6 +1045,10 @@
         <label class="switch"><input type="checkbox" id="setSlowAudio"><span class="slider"></span></label>
       </div>
 
+      <div style="margin-top:12px">
+        <button class="btn btn-soft btn-sm" style="width:100%" onclick="speakJapanese('すみません、水をください。')">🔊 Test Japanese Voice</button>
+      </div>
+
       <div style="margin-top:16px">
         <div class="setting-title" style="margin-bottom:6px">Progress Backup (iPhone / Mac)</div>
         <div class="setting-desc" style="margin-bottom:10px">Copy your backup text to save progress or move devices.</div>
@@ -1058,6 +1062,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
+  <audio id="jpAudio" playsinline preload="auto"></audio>
 
   <script>
     const STORAGE_KEY = "tabijp_state_v1";
@@ -1857,7 +1862,51 @@
       return getAllCards().filter(card => getCardProgress(card).isMistake);
     }
 
-    // Speech Synthesis (iOS Safari friendly)
+    // Pre-generated native Japanese audio clips (iPhone Safari / PWA reliable)
+    const AUDIO_MAP = {
+      "すみません、水をください。": "audio/jp_01.m4a",
+      "寿司を食べます。": "audio/jp_02.m4a",
+      "駅はどこですか？": "audio/jp_03.m4a",
+      "日本に行きたいです。": "audio/jp_04.m4a",
+      "コーヒーを一つください。": "audio/jp_05.m4a",
+      "これをください。": "audio/jp_06.m4a",
+      "メニューをください。": "audio/jp_07.m4a",
+      "お会計お願いします。": "audio/jp_08.m4a",
+      "美味しいです！": "audio/jp_09.m4a",
+      "おすすめは何ですか？": "audio/jp_10.m4a",
+      "二人です。": "audio/jp_11.m4a",
+      "ありがとうございます。": "audio/jp_12.m4a",
+      "ホテル": "audio/jp_13.m4a",
+      "コーヒー": "audio/jp_14.m4a",
+      "トイレ": "audio/jp_15.m4a",
+      "メニュー": "audio/jp_16.m4a",
+      "レストラン": "audio/jp_17.m4a",
+      "タクシー": "audio/jp_18.m4a",
+      "エレベーター": "audio/jp_19.m4a",
+      "アイスクリーム": "audio/jp_20.m4a",
+      "ビール": "audio/jp_21.m4a",
+      "ラーメン": "audio/jp_22.m4a",
+      "すみません、トイレはどこですか？": "audio/jp_23.m4a",
+      "これはいくらですか？": "audio/jp_24.m4a",
+      "クレジットカードは使えますか？": "audio/jp_25.m4a",
+      "チェックインお願いします。": "audio/jp_26.m4a",
+      "まっすぐ、右、左": "audio/jp_27.m4a",
+      "地下鉄はどこですか？": "audio/jp_28.m4a",
+      "もう一度お願いします。": "audio/jp_29.m4a",
+      "日本語は少しだけです。": "audio/jp_30.m4a",
+      "行きます。行きました。": "audio/jp_31.m4a",
+      "ラーメンを食べました。": "audio/jp_32.m4a",
+      "コーヒーを飲みます。": "audio/jp_33.m4a",
+      "これを買いたいです。": "audio/jp_34.m4a",
+      "ラーメンを食べたいです。": "audio/jp_35.m4a",
+      "京都に行きます。": "audio/jp_36.m4a",
+      "水をください。": "audio/jp_37.m4a",
+      "私は田中です。": "audio/jp_38.m4a",
+      "京都に行きました。": "audio/jp_39.m4a",
+      "トイレはどこですか？": "audio/jp_40.m4a"
+    };
+
+    // Fallback Web Speech Synthesis (for user-added custom cards)
     let cachedVoices = [];
     function loadVoices() {
       if ("speechSynthesis" in window) {
@@ -1869,25 +1918,64 @@
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
 
-    function speakJapanese(text, forceSlow = null) {
+    function speakFallbackTTS(text, useSlow) {
       if (!("speechSynthesis" in window)) {
-        showToast("Audio not supported in this browser");
+        showToast("Audio unavailable on this device");
         return;
       }
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "ja-JP";
-        const useSlow = forceSlow !== null ? forceSlow : state.settings.slowAudio;
-        utter.rate = useSlow ? 0.72 : 0.98;
-        const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
-        const jaVoice = voices.find(v => /ja[-_]JP/i.test(v.lang) && /Kyoko|O-Ren|Hattori|Enhanced/i.test(v.name))
-          || voices.find(v => /^ja/i.test(v.lang));
-        if (jaVoice) utter.voice = jaVoice;
-        window.speechSynthesis.speak(utter);
+        const synth = window.speechSynthesis;
+        const doSpeak = () => {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = "ja-JP";
+          utter.rate = useSlow ? 0.72 : 0.95;
+          const voices = cachedVoices.length ? cachedVoices : (synth.getVoices() || []);
+          const jaVoice = voices.find(v => /ja[-_]JP/i.test(v.lang) && /Kyoko|O-Ren|Hattori|Enhanced/i.test(v.name))
+            || voices.find(v => /^ja/i.test(v.lang));
+          if (jaVoice) utter.voice = jaVoice;
+          window._lastUtterance = utter;
+          if (synth.paused) synth.resume();
+          synth.speak(utter);
+        };
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+          setTimeout(doSpeak, 70);
+        } else {
+          doSpeak();
+        }
       } catch (e) {
         showToast("Tap again to play audio");
       }
+    }
+
+    function speakJapanese(text, forceSlow = null) {
+      const useSlow = forceSlow !== null ? forceSlow : state.settings.slowAudio;
+      const rate = useSlow ? 0.75 : 1.0;
+      const clipUrl = AUDIO_MAP[text];
+      const audioEl = document.getElementById("jpAudio");
+
+      if (clipUrl && audioEl) {
+        try {
+          audioEl.pause();
+          const applyRate = () => {
+            audioEl.defaultPlaybackRate = rate;
+            audioEl.playbackRate = rate;
+          };
+          audioEl.onloadedmetadata = applyRate;
+          audioEl.onplay = applyRate;
+          audioEl.src = clipUrl;
+          applyRate();
+          audioEl.currentTime = 0;
+          const playPromise = audioEl.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => speakFallbackTTS(text, useSlow));
+          }
+          return;
+        } catch (e) {
+          // Fall through to TTS
+        }
+      }
+      speakFallbackTTS(text, useSlow);
     }
 
     function showToast(msg) {
