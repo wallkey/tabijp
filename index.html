@@ -385,6 +385,23 @@
       color: #3D2A0C;
     }
 
+    .wrong-box {
+      background: var(--vermilion-soft);
+      border: 1px solid #F6C5BD;
+      border-radius: 11px;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: #8C2A1C;
+      margin: 8px 0 10px;
+      line-height: 1.4;
+    }
+
+    .wrong-strike {
+      text-decoration: line-through;
+      opacity: 0.9;
+      font-weight: 600;
+    }
+
     /* Primary & Rating Buttons */
     .btn {
       width: 100%;
@@ -987,6 +1004,10 @@
         <div class="field">
           <label for="fPrompt">English prompt (what you want to say)</label>
           <input id="fPrompt" required placeholder="e.g. One iced coffee, please." />
+        </div>
+        <div class="field">
+          <label for="fWrong">What I wrote (my mistake — optional)</label>
+          <input id="fWrong" placeholder="e.g. アイスコーヒー ですか" />
         </div>
         <div class="field">
           <label for="fJa">Correct Japanese (Hiragana / Katakana / Kanji)</label>
@@ -1820,8 +1841,12 @@
       }
     }
 
+    const SHEET_URL = "https://docs.google.com/spreadsheets/d/1zdZd3JV8DSFPBDHhznWsGrMZSF10zBopcUy7q8jtyOk/edit";
+    let syncedCards = [];
+    let sheetLastSynced = "";
+
     function getAllCards() {
-      return [...BASE_CARDS, ...state.customCards];
+      return [...syncedCards, ...BASE_CARDS, ...state.customCards];
     }
 
     function getCardProgress(card) {
@@ -1839,7 +1864,7 @@
     }
 
     function isCardEnabled(card) {
-      if (card.isCustom) return true;
+      if (card.isCustom || card.fromSheet) return true;
       return Boolean(state.enabledPacks[card.pack]);
     }
 
@@ -2197,6 +2222,7 @@
 
           ${isRevealed ? `
             <hr class="answer-divider" />
+            ${card.whatIWrote ? `<div class="wrong-box">❌ <strong>You wrote:</strong> <span class="wrong-strike">${escapeHtml(card.whatIWrote)}</span></div>` : ""}
             ${isKana ? `<p class="ja-meaning">${escapeHtml(card.meaning)}</p>` : `<p class="ja-main">${escapeHtml(card.ja)}</p>`}
             ${!isKana && state.settings.showKanji && card.kanji && card.kanji !== card.ja ? `<p class="ja-kanji">${escapeHtml(card.kanji)}</p>` : ""}
             ${state.settings.showRomaji && card.romaji ? `<p class="ja-romaji">${escapeHtml(card.romaji)}</p>` : ""}
@@ -2247,9 +2273,12 @@
         <div class="section-header">
           <div>
             <h1 class="section-title">My Mistake Bank</h1>
-            <p class="section-sub">Cards you missed stay here until you get them right twice.</p>
+            <p class="section-sub">What you wrote vs. correct Japanese${sheetLastSynced ? " · Sheet synced" : ""}.</p>
           </div>
-          <button class="btn btn-vermilion btn-sm" onclick="openModal('addModal')">＋ Add</button>
+          <div style="display:flex; gap:6px">
+            <a href="${SHEET_URL}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none">📊 Sheet</a>
+            <button class="btn btn-vermilion btn-sm" onclick="openModal('addModal')">＋ Add</button>
+          </div>
         </div>
 
         ${mistakes.length > 0 ? `
@@ -2260,9 +2289,10 @@
             ${mistakes.map(c => `
               <div class="list-item">
                 <div class="list-top">
-                  <div>
-                    <div class="list-ja">${escapeHtml(c.ja)}</div>
-                    <div class="list-en">${escapeHtml(c.meaning || c.prompt)}</div>
+                  <div style="flex:1">
+                    <div class="list-en" style="margin-top:0; margin-bottom:4px">${escapeHtml(c.meaning || c.prompt)}</div>
+                    ${c.whatIWrote ? `<div class="wrong-box" style="margin:4px 0 6px">❌ <strong>Wrote:</strong> <span class="wrong-strike">${escapeHtml(c.whatIWrote)}</span></div>` : ""}
+                    <div class="list-ja">✅ ${escapeHtml(c.ja)}</div>
                     ${c.romaji ? `<div class="list-romaji">${escapeHtml(c.romaji)}</div>` : ""}
                   </div>
                   <button class="icon-btn" onclick="speakById('${c.id}')" aria-label="Listen">🔊</button>
@@ -2280,7 +2310,7 @@
           <div class="card complete-card">
             <div class="complete-emoji">✨</div>
             <h2 class="section-title">No active mistakes!</h2>
-            <p class="section-sub">Whenever you miss something in Duolingo or here, tap <strong>＋ Add</strong> to lock it into your memory.</p>
+            <p class="section-sub">Log mistakes in your <strong>Google Sheet</strong> or tap <strong>＋ Add</strong> right here to lock them into your memory.</p>
             <button class="btn btn-vermilion" style="margin-top:14px" onclick="openModal('addModal')">＋ Add a Duolingo Mistake</button>
           </div>
         `}
@@ -2639,6 +2669,7 @@
     document.getElementById("addMistakeForm").addEventListener("submit", e => {
       e.preventDefault();
       const prompt = document.getElementById("fPrompt").value.trim();
+      const whatIWrote = document.getElementById("fWrong").value.trim();
       const ja = document.getElementById("fJa").value.trim();
       const romaji = document.getElementById("fRomaji").value.trim();
       const tipRaw = document.getElementById("fTip").value.trim();
@@ -2648,8 +2679,9 @@
         id: "custom_" + Date.now(),
         pack: "fixes",
         type: "phrase",
-        context: "My Duolingo Mistake",
+        context: "My Mistake · Quick Add",
         prompt,
+        whatIWrote,
         hint: romaji ? romaji.split(" ").slice(0, 2).join(" ") + "..." : "",
         ja,
         romaji,
@@ -2739,8 +2771,67 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    // Load synced Google Sheet mistakes from mistakes.json
+    async function loadSyncedMistakes() {
+      try {
+        const res = await fetch("mistakes.json?v=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows = Array.isArray(data.mistakes) ? data.mistakes : [];
+        sheetLastSynced = data.updatedAt || "";
+
+        const newSynced = [];
+        rows.forEach(m => {
+          const audioKey = m.audioText || (m.ja || "").replace(/\s+/g, "");
+          if (m.audioUrl && audioKey) {
+            AUDIO_MAP[audioKey] = m.audioUrl;
+          }
+          const existingBase = BASE_CARDS.find(b => b.id === m.id);
+          if (existingBase) {
+            if (m.whatIWrote) existingBase.whatIWrote = m.whatIWrote;
+            if (m.tip) existingBase.tip = escapeHtml(m.tip);
+            if (m.romaji) existingBase.romaji = m.romaji;
+            if (m.audioUrl) AUDIO_MAP[existingBase.audioText] = m.audioUrl;
+            if (m.status === "Mastered" && state.progress[existingBase.id]) {
+              state.progress[existingBase.id].isMistake = false;
+            }
+            return;
+          }
+          const card = {
+            id: m.id,
+            pack: "fixes",
+            type: "phrase",
+            context: "Google Sheet · " + (m.date || "Mistake"),
+            prompt: m.prompt,
+            whatIWrote: m.whatIWrote || "",
+            hint: m.romaji ? m.romaji.split(" ").slice(0, 2).join(" ") + "..." : "",
+            ja: m.ja,
+            romaji: m.romaji || "",
+            meaning: m.prompt,
+            audioText: audioKey,
+            tip: m.tip ? `<strong>Tip:</strong> ${escapeHtml(m.tip)}` : "",
+            fromSheet: true,
+            initialMistake: m.status !== "Mastered"
+          };
+          newSynced.push(card);
+          const p = getCardProgress(card);
+          if (m.status === "Mastered") p.isMistake = false;
+        });
+
+        syncedCards = newSynced;
+        if (sessionMode === "due" && sessionDone === 0) {
+          startSession("due");
+        } else {
+          render();
+        }
+      } catch (e) {
+        // Offline or local file mode: continue smoothly with bundled cards
+      }
+    }
+
     // Boot
     startSession("due");
+    loadSyncedMistakes();
   </script>
 </body>
 </html>

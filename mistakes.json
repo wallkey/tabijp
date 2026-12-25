@@ -1,0 +1,55 @@
+{
+  "spreadsheetId": "1zdZd3JV8DSFPBDHhznWsGrMZSF10zBopcUy7q8jtyOk",
+  "spreadsheetUrl": "https://docs.google.com/spreadsheets/d/1zdZd3JV8DSFPBDHhznWsGrMZSF10zBopcUy7q8jtyOk/edit",
+  "updatedAt": "2026-12-25T15:14:31",
+  "mistakes": [
+    {
+      "id": "fix_water",
+      "date": "2026-12-25",
+      "prompt": "Excuse me, water please.",
+      "whatIWrote": "すみません、水ですか",
+      "ja": "すみません、みず を ください。",
+      "romaji": "Sumimasen, mizu o kudasai.",
+      "tip": "水ですか asks 'Is this water?'. Use をください to order or request.",
+      "status": "Active",
+      "audioText": "すみません、みずをください。",
+      "audioUrl": "audio/jp_01.m4a"
+    },
+    {
+      "id": "fix_sushi",
+      "date": "2026-12-25",
+      "prompt": "I eat sushi.",
+      "whatIWrote": "すし に たべます",
+      "ja": "すし を たべます。",
+      "romaji": "Sushi o tabemasu.",
+      "tip": "Use を (o) for the thing you eat, drink, or buy — not に.",
+      "status": "Active",
+      "audioText": "すしをたべます。",
+      "audioUrl": "audio/jp_02.m4a"
+    },
+    {
+      "id": "fix_station",
+      "date": "2026-12-25",
+      "prompt": "Where is the station?",
+      "whatIWrote": "どこに駅ですか",
+      "ja": "えき は どこ ですか？",
+      "romaji": "Eki wa doko desu ka?",
+      "tip": "Put the place FIRST + は, then どこですか？",
+      "status": "Active",
+      "audioText": "えきはどこですか？",
+      "audioUrl": "audio/jp_03.m4a"
+    },
+    {
+      "id": "fix_japan",
+      "date": "2026-12-25",
+      "prompt": "I want to go to Japan.",
+      "whatIWrote": "Guessed: Do you speak Japanese?",
+      "ja": "にほん に いきたい です。",
+      "romaji": "Nihon ni ikitai desu.",
+      "tip": "いきます (go) · いきました (went) · いきたいです (want to go).",
+      "status": "Active",
+      "audioText": "にほんにいきたいです。",
+      "audioUrl": "audio/jp_04.m4a"
+    }
+  ]
+}
