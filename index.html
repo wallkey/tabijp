@@ -367,6 +367,110 @@
       flex: 0.7;
     }
 
+    .audio-btn.mic {
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+      border-color: #F6C5BD;
+      flex: 0.95;
+    }
+
+    .audio-btn.mic.listening,
+    .mic-big.listening {
+      background: var(--vermilion);
+      color: #FFFFFF;
+      border-color: var(--vermilion);
+      animation: pulseMic 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(217, 78, 59, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(217, 78, 59, 0); }
+    }
+
+    .mic-big {
+      width: 100%;
+      min-height: 58px;
+      border-radius: 16px;
+      border: 1.5px solid #F6C5BD;
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      margin: 12px 0;
+    }
+
+    .speech-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 10px 0 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .speech-panel.good {
+      background: var(--matcha-soft);
+      border-color: #BCE2CE;
+    }
+
+    .speech-panel.mid {
+      background: var(--amber-soft);
+      border-color: #F3D7AA;
+    }
+
+    .speech-panel.low {
+      background: var(--vermilion-soft);
+      border-color: #F6C5BD;
+    }
+
+    .speech-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .score-pill {
+      font-size: 14px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .speech-heard {
+      font-size: 14px;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .kana-diff {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-top: 4px;
+    }
+
+    .char-ok {
+      color: var(--matcha);
+    }
+
+    .char-miss {
+      color: var(--vermilion);
+      text-decoration: underline wavy var(--vermilion);
+      text-underline-offset: 3px;
+    }
+
     .audio-btn:active {
       transform: scale(0.98);
     }
@@ -594,8 +698,8 @@
     /* Quick Drills */
     .drill-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
       background: var(--surface-soft);
       padding: 4px;
       border-radius: 13px;
@@ -606,8 +710,8 @@
       border: none;
       background: transparent;
       border-radius: 10px;
-      padding: 9px 6px;
-      font-size: 12.5px;
+      padding: 9px 4px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--ink-muted);
       cursor: pointer;
@@ -1769,7 +1873,7 @@
     let hintShown = false;
 
     // Drill UI state
-    let activeDrill = "particles"; // 'particles' | 'order' | 'katakana'
+    let activeDrill = "speak"; // 'speak' | 'particles' | 'order' | 'katakana'
     let drillIdx = 0;
     let drillAnswered = false;
     let drillCorrect = false;
@@ -1777,6 +1881,337 @@
     let orderSelected = [];
     let orderShuffled = [];
     let kataOptions = [];
+    let speakScores = [];
+
+    // Speech Recognition & Pronunciation Scoring state
+    const SpeechRecAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    let activeRecognition = null;
+    let speechState = {
+      listening: false,
+      targetId: null,
+      interim: "",
+      result: null,
+      error: ""
+    };
+
+    const JP_ASR_MAP = [
+      ["クレジットカード", "くれじっとかーど"],
+      ["アイスクリーム", "あいすくりーむ"],
+      ["エレベーター", "えれべーたー"],
+      ["チェックイン", "ちぇっくいん"],
+      ["チェックアウト", "ちぇっくあうと"],
+      ["レストラン", "れすとらん"],
+      ["おはようございます", "おはようございます"],
+      ["ありがとうございます", "ありがとうございます"],
+      ["ありがとう御座います", "ありがとうございます"],
+      ["有難うございます", "ありがとうございます"],
+      ["有難う御座います", "ありがとうございます"],
+      ["お願いいたします", "おねがいします"],
+      ["お願いします", "おねがいします"],
+      ["お会計", "おかいけい"],
+      ["御会計", "おかいけい"],
+      ["お薦め", "おすすめ"],
+      ["お勧め", "おすすめ"],
+      ["美味しい", "おいしい"],
+      ["日本語", "にほんご"],
+      ["地下鉄", "ちかてつ"],
+      ["もう一度", "もういちど"],
+      ["真っ直ぐ", "まっすぐ"],
+      ["真っすぐ", "まっすぐ"],
+      ["すいません", "すみません"],
+      ["下さい", "ください"],
+      ["お水", "みず"],
+      ["みず", "みず"],
+      ["水", "みず"],
+      ["一つ", "ひとつ"],
+      ["1つ", "ひとつ"],
+      ["二つ", "ふたつ"],
+      ["2つ", "ふたつ"],
+      ["一人", "ひとり"],
+      ["1人", "ひとり"],
+      ["二人", "ふたり"],
+      ["2人", "ふたり"],
+      ["寿司", "すし"],
+      ["鮨", "すし"],
+      ["日本", "にほん"],
+      ["京都", "きょうと"],
+      ["田中", "たなか"],
+      ["少し", "すこし"],
+      ["一度", "いちど"],
+      ["行き", "いき"],
+      ["食べ", "たべ"],
+      ["飲み", "のみ"],
+      ["買い", "かい"],
+      ["使え", "つかえ"],
+      ["何処", "どこ"],
+      ["幾ら", "いくら"],
+      ["此れ", "これ"],
+      ["私", "わたし"],
+      ["駅", "えき"],
+      ["何", "なん"],
+      ["右", "みぎ"],
+      ["左", "ひだり"]
+    ];
+
+    function normalizeJpForScore(raw) {
+      let s = String(raw || "")
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/[\s　、。！？・,.!?…〜~「」『』()（）\-]/g, "");
+      for (const [k, v] of JP_ASR_MAP) {
+        if (s.includes(k)) s = s.split(k).join(v);
+      }
+      // Convert Katakana (ァ-ヶ) to Hiragana (ぁ-ゖ)
+      s = s.replace(/[\u30A1-\u30F6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+      return s;
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function alignKanaDiff(targetNorm, spokenNorm) {
+      const m = targetNorm.length, n = spokenNorm.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = targetNorm[i - 1] === spokenNorm[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      const aligned = [];
+      let i = m, j = n;
+      while (i > 0) {
+        if (j > 0 && targetNorm[i - 1] === spokenNorm[j - 1] && dp[i][j] === dp[i - 1][j - 1]) {
+          aligned.push({ ch: targetNorm[i - 1], ok: true });
+          i--; j--;
+        } else if (j > 0 && dp[i][j] === dp[i - 1][j - 1] + 1) {
+          aligned.push({ ch: targetNorm[i - 1], ok: false });
+          i--; j--;
+        } else if (dp[i][j] === dp[i - 1][j] + 1) {
+          aligned.push({ ch: targetNorm[i - 1], ok: false });
+          i--;
+        } else {
+          j--;
+        }
+      }
+      return aligned.reverse();
+    }
+
+    function scoreJapanesePronunciation(alternatives, card) {
+      const refRaw = [card.ja, card.kanji, card.audioText].filter(Boolean);
+      const refs = [];
+      refRaw.forEach(r => {
+        const normFull = normalizeJpForScore(r);
+        if (normFull && !refs.includes(normFull)) refs.push(normFull);
+        if (r.includes("/")) {
+          r.split("/").forEach(part => {
+            const pNorm = normalizeJpForScore(part);
+            if (pNorm && !refs.includes(pNorm)) refs.push(pNorm);
+          });
+        }
+      });
+
+      const primaryTarget = normalizeJpForScore(card.ja || card.audioText || "");
+      let best = { score: 0, heard: alternatives[0] || "", targetNorm: primaryTarget, spokenNorm: "" };
+
+      for (const alt of alternatives) {
+        const spokenNorm = normalizeJpForScore(alt);
+        if (!spokenNorm) continue;
+        for (const ref of refs) {
+          const dist = levenshtein(ref, spokenNorm);
+          const maxLen = Math.max(ref.length, spokenNorm.length, 1);
+          const score = Math.max(0, Math.round((1 - dist / maxLen) * 100));
+          if (score > best.score || (score === best.score && !best.heard)) {
+            best = { score, heard: alt, targetNorm: ref, spokenNorm };
+          }
+        }
+      }
+
+      const diff = alignKanaDiff(best.targetNorm, best.spokenNorm);
+      return { ...best, diff };
+    }
+
+    function stopSpeechRecognition(clearResult = false) {
+      if (activeRecognition) {
+        try { activeRecognition.onend = null; activeRecognition.onerror = null; activeRecognition.stop(); } catch (e) {}
+        activeRecognition = null;
+      }
+      speechState.listening = false;
+      speechState.interim = "";
+      if (clearResult) {
+        speechState.targetId = null;
+        speechState.result = null;
+        speechState.error = "";
+      }
+    }
+
+    function toggleSpeechCheck(cardId, recordInDrill = false) {
+      const card = getAllCards().find(c => c.id === cardId);
+      if (!card) return;
+
+      if (speechState.listening && speechState.targetId === cardId) {
+        if (activeRecognition) {
+          try { activeRecognition.stop(); } catch (e) {}
+        }
+        return;
+      }
+
+      stopSpeechRecognition(false);
+
+      if (!SpeechRecAPI) {
+        speechState = {
+          listening: false,
+          targetId: cardId,
+          interim: "",
+          result: null,
+          error: "Speech recognition isn't supported in this browser. Open TabiJP in iPhone Safari or Chrome to use 🎙️ Speak & Check."
+        };
+        render();
+        return;
+      }
+
+      // Pause playback audio so the mic doesn't hear Kyoko
+      const audioEl = document.getElementById("jpAudio");
+      if (audioEl) { try { audioEl.pause(); } catch (e) {} }
+
+      const rec = new SpeechRecAPI();
+      rec.lang = "ja-JP";
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 5;
+
+      let latestAlts = [];
+      let finalized = false;
+
+      const finalize = () => {
+        if (finalized) return;
+        finalized = true;
+        activeRecognition = null;
+        speechState.listening = false;
+        if (latestAlts.length > 0) {
+          const evalRes = scoreJapanesePronunciation(latestAlts, card);
+          speechState.result = evalRes;
+          speechState.error = "";
+          if (recordInDrill) speakScores.push(evalRes.score);
+        } else if (!speechState.error) {
+          speechState.error = "Didn't catch any speech — tap 🎙️ and say the Japanese phrase clearly.";
+        }
+        render();
+      };
+
+      rec.onresult = event => {
+        const res = event.results[event.results.length - 1];
+        if (!res) return;
+        const alts = [];
+        for (let i = 0; i < res.length; i++) {
+          const t = (res[i].transcript || "").trim();
+          if (t && !alts.includes(t)) alts.push(t);
+        }
+        if (alts.length) {
+          latestAlts = alts;
+          speechState.interim = alts[0];
+        }
+        if (res.isFinal) {
+          finalize();
+        } else {
+          render();
+        }
+      };
+
+      rec.onerror = event => {
+        const code = event.error || "";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          speechState.error = "Microphone or Speech Recognition was blocked. Check iPhone Settings → Safari → Microphone, or open TabiJP directly in Safari (iOS sometimes blocks mic in Home Screen mode).";
+        } else if (code === "no-speech") {
+          speechState.error = "No speech detected — tap 🎙️ and speak right away.";
+        } else if (code === "network") {
+          speechState.error = "Needs an internet connection for Apple Speech Recognition.";
+        } else if (code !== "aborted") {
+          speechState.error = "Could not listen (" + code + "). Tap 🎙️ to try again.";
+        }
+        activeRecognition = null;
+        speechState.listening = false;
+        finalized = true;
+        render();
+      };
+
+      rec.onend = () => {
+        finalize();
+      };
+
+      speechState = {
+        listening: true,
+        targetId: cardId,
+        interim: "",
+        result: null,
+        error: ""
+      };
+      activeRecognition = rec;
+      render();
+
+      try {
+        rec.start();
+      } catch (e) {
+        speechState.listening = false;
+        speechState.error = "Could not start microphone. Tap 🎙️ again.";
+        activeRecognition = null;
+        render();
+      }
+    }
+
+    function renderSpeechFeedback(card) {
+      if (speechState.targetId !== card.id) return "";
+      if (speechState.listening) {
+        return `
+          <div class="speech-panel">
+            <div class="speech-top">
+              <strong>🔴 Listening (日本語)…</strong>
+              <span style="font-size:12px; color:var(--ink-muted)">Speak clearly, then pause</span>
+            </div>
+            <div class="speech-heard">${speechState.interim ? `Hearing: <strong>${escapeHtml(speechState.interim)}</strong>` : `<span style="color:var(--ink-muted)">Waiting for your voice…</span>`}</div>
+          </div>
+        `;
+      }
+      if (speechState.error) {
+        return `<div class="speech-panel low">⚠️ ${escapeHtml(speechState.error)}</div>`;
+      }
+      if (!speechState.result) return "";
+
+      const r = speechState.result;
+      const tier = r.score >= 88 ? "good" : (r.score >= 65 ? "mid" : "low");
+      const label = r.score >= 88 ? "🎉 Spot on!" : (r.score >= 65 ? "👍 Close! Try once more" : "🔁 Let's refine it");
+      const diffHtml = r.diff.map(d => `<span class="${d.ok ? "char-ok" : "char-miss"}">${escapeHtml(d.ch)}</span>`).join("");
+      const isMistake = getCardProgress(card).isMistake;
+
+      return `
+        <div class="speech-panel ${tier}">
+          <div class="speech-top">
+            <strong>${label}</strong>
+            <span class="score-pill">${r.score}% match</span>
+          </div>
+          <div class="speech-heard">iPhone heard: <strong>${escapeHtml(r.heard)}</strong></div>
+          <div style="font-size:11.5px; color:var(--ink-muted)">Kana accuracy check (green = matched):</div>
+          <div class="kana-diff">${diffHtml}</div>
+          ${r.score < 80 && !isMistake ? `
+            <button class="btn btn-vermilion btn-sm" style="margin-top:10px; width:100%" onclick="flagCardMistake('${card.id}')">🎯 Save to Mistakes for Extra Practice</button>
+          ` : ""}
+        </div>
+      `;
+    }
 
     function defaultState() {
       const enabledPacks = {};
@@ -2089,6 +2524,7 @@
 
       isRevealed = false;
       hintShown = false;
+      stopSpeechRecognition(true);
       saveState();
       render();
     }
@@ -2230,7 +2666,12 @@
             <div class="audio-row">
               <button class="audio-btn" onclick="speakCurrent(false)">🔊 Listen</button>
               <button class="audio-btn secondary" onclick="speakCurrent(true)">🐢 Slow</button>
+              <button class="audio-btn mic ${speechState.listening && speechState.targetId === card.id ? "listening" : ""}" onclick="toggleSpeechCheck('${card.id}', false)">
+                ${speechState.listening && speechState.targetId === card.id ? "⏹ Stop" : "🎙️ Speak"}
+              </button>
             </div>
+
+            ${renderSpeechFeedback(card)}
 
             ${card.tip ? `<div class="tip-box">${card.tip}</div>` : ""}
 
@@ -2295,8 +2736,12 @@
                     <div class="list-ja">✅ ${escapeHtml(c.ja)}</div>
                     ${c.romaji ? `<div class="list-romaji">${escapeHtml(c.romaji)}</div>` : ""}
                   </div>
-                  <button class="icon-btn" onclick="speakById('${c.id}')" aria-label="Listen">🔊</button>
+                  <div style="display:flex; flex-direction:column; gap:6px">
+                    <button class="icon-btn" onclick="speakById('${c.id}')" aria-label="Listen">🔊</button>
+                    <button class="icon-btn" style="${speechState.listening && speechState.targetId === c.id ? "background:var(--vermilion); color:#fff; border-color:var(--vermilion)" : ""}" onclick="toggleSpeechCheck('${c.id}', false)" aria-label="Speak and check">${speechState.listening && speechState.targetId === c.id ? "⏹" : "🎙️"}</button>
+                  </div>
                 </div>
+                ${renderSpeechFeedback(c)}
                 ${c.tip ? `<div class="list-tip">${c.tip}</div>` : ""}
                 <div class="list-actions">
                   <span class="badge badge-context">${escapeHtml(c.context)}</span>
@@ -2420,6 +2865,7 @@
     }
 
     function selectDrillType(type) {
+      stopSpeechRecognition(true);
       activeDrill = type;
       drillIdx = 0;
       initDrillQuestion();
@@ -2427,9 +2873,16 @@
     }
 
     function nextDrill() {
+      stopSpeechRecognition(true);
       drillIdx += 1;
       initDrillQuestion();
       render();
+    }
+
+    function getSpeakDrillCards() {
+      const mistakes = getMistakeCards();
+      const rest = getAllCards().filter(c => !mistakes.some(m => m.id === c.id) && isCardEnabled(c));
+      return [...mistakes, ...rest];
     }
 
     function renderDrills(main) {
@@ -2438,7 +2891,38 @@
 
       let body = "";
 
-      if (activeDrill === "particles") {
+      if (activeDrill === "speak") {
+        const list = getSpeakDrillCards();
+        const card = list[drillIdx % list.length];
+        const avg = speakScores.length ? Math.round(speakScores.reduce((a, b) => a + b, 0) / speakScores.length) : null;
+        const isListeningHere = speechState.listening && speechState.targetId === card.id;
+        body = `
+          <div class="card">
+            <div class="card-badges">
+              <span class="badge badge-context">🎙️ Speak &amp; Check · ${(drillIdx % list.length) + 1}/${list.length}</span>
+              ${getCardProgress(card).isMistake ? `<span class="badge badge-mistake">🎯 Mistake</span>` : ""}
+              ${avg !== null ? `<span class="badge badge-new">Avg ${avg}%</span>` : ""}
+            </div>
+            <div class="prompt-label">Say this out loud in Japanese</div>
+            <p class="prompt-text" style="font-size:20px; margin-bottom:6px">"${escapeHtml(card.meaning || card.prompt)}"</p>
+            <p class="ja-main" style="font-size:23px; margin-bottom:4px">${escapeHtml(card.ja)}</p>
+            ${state.settings.showRomaji && card.romaji ? `<p class="ja-romaji" style="margin-bottom:8px">${escapeHtml(card.romaji)}</p>` : ""}
+
+            <div class="audio-row" style="margin-top:8px; margin-bottom:4px">
+              <button class="audio-btn" onclick="speakById('${card.id}')">🔊 Hear Native</button>
+              <button class="audio-btn secondary" onclick="speakJapanese('${escapeAttr(card.audioText || card.ja)}', true)">🐢 Slow</button>
+            </div>
+
+            <button class="mic-big ${isListeningHere ? "listening" : ""}" onclick="toggleSpeechCheck('${card.id}', true)">
+              ${isListeningHere ? "🔴 Listening… Tap to Stop" : "🎙️ Tap &amp; Speak Japanese"}
+            </button>
+
+            ${renderSpeechFeedback(card)}
+
+            <button class="btn btn-primary" style="margin-top:6px" onclick="nextDrill()">Next Phrase →</button>
+          </div>
+        `;
+      } else if (activeDrill === "particles") {
         const q = PARTICLE_DRILLS[drillIdx % PARTICLE_DRILLS.length];
         body = `
           <div class="card">
@@ -2560,8 +3044,9 @@
           </div>
         </div>
         <div class="drill-tabs">
-          <button class="drill-tab ${activeDrill === "particles" ? "active" : ""}" onclick="selectDrillType('particles')">は · を · に</button>
-          <button class="drill-tab ${activeDrill === "order" ? "active" : ""}" onclick="selectDrillType('order')">Word Order</button>
+          <button class="drill-tab ${activeDrill === "speak" ? "active" : ""}" onclick="selectDrillType('speak')">🎙️ Speak</button>
+          <button class="drill-tab ${activeDrill === "particles" ? "active" : ""}" onclick="selectDrillType('particles')">は・を・に</button>
+          <button class="drill-tab ${activeDrill === "order" ? "active" : ""}" onclick="selectDrillType('order')">Order</button>
           <button class="drill-tab ${activeDrill === "katakana" ? "active" : ""}" onclick="selectDrillType('katakana')">Katakana</button>
         </div>
         ${body}
@@ -2630,6 +3115,7 @@
 
     // Navigation & Modals
     function switchTab(tab) {
+      stopSpeechRecognition(true);
       currentTab = tab;
       if (tab === "review" && sessionMode !== "due" && sessionQueue.length === 0) {
         startSession("due");
