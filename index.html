@@ -1886,8 +1886,14 @@
     // Speech Recognition & Pronunciation Scoring state
     const SpeechRecAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     let activeRecognition = null;
+    let speechCooldownActive = false;
+    let speechCooldownTimer = null;
+    let speechStartTimer = null;
+    let speechMaxTimer = null;
+    let speechStopTimer = null;
     let speechState = {
       listening: false,
+      starting: false,
       targetId: null,
       interim: "",
       result: null,
@@ -2045,12 +2051,46 @@
       return { ...best, diff };
     }
 
+    function clearSpeechTimers() {
+      clearTimeout(speechStartTimer);
+      clearTimeout(speechMaxTimer);
+      clearTimeout(speechStopTimer);
+      speechStartTimer = speechMaxTimer = speechStopTimer = null;
+    }
+
+    function teardownRecognition(rec, useAbort = true) {
+      if (!rec) return;
+      rec.onstart = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      rec.onspeechend = null;
+      rec.onaudioend = null;
+      try {
+        if (useAbort) rec.abort();
+        else rec.stop();
+      } catch (e) {}
+    }
+
+    function startMicCooldown(ms = 750) {
+      speechCooldownActive = true;
+      clearTimeout(speechCooldownTimer);
+      speechCooldownTimer = setTimeout(() => {
+        speechCooldownActive = false;
+        render();
+      }, ms);
+    }
+
     function stopSpeechRecognition(clearResult = false) {
+      clearSpeechTimers();
       if (activeRecognition) {
-        try { activeRecognition.onend = null; activeRecognition.onerror = null; activeRecognition.stop(); } catch (e) {}
+        const rec = activeRecognition;
         activeRecognition = null;
+        teardownRecognition(rec, true);
+        startMicCooldown(600);
       }
       speechState.listening = false;
+      speechState.starting = false;
       speechState.interim = "";
       if (clearResult) {
         speechState.targetId = null;
@@ -2059,34 +2099,95 @@
       }
     }
 
+    function evaluateManualDictation(cardId, inputId, recordInDrill = false) {
+      const card = getAllCards().find(c => c.id === cardId);
+      const inp = document.getElementById(inputId);
+      if (!card || !inp) return;
+      const text = inp.value.trim();
+      if (!text) {
+        showToast("Tap the box and dictate or type Japanese first");
+        return;
+      }
+      stopSpeechRecognition(false);
+      const evalRes = scoreJapanesePronunciation([text], card);
+      speechState = {
+        listening: false,
+        starting: false,
+        targetId: cardId,
+        interim: "",
+        result: evalRes,
+        error: ""
+      };
+      if (recordInDrill) speakScores.push(evalRes.score);
+      render();
+    }
+
     function toggleSpeechCheck(cardId, recordInDrill = false) {
       const card = getAllCards().find(c => c.id === cardId);
       if (!card) return;
 
+      // Tap while listening -> stop cleanly & force-finalize if iOS skips onend
       if (speechState.listening && speechState.targetId === cardId) {
         if (activeRecognition) {
           try { activeRecognition.stop(); } catch (e) {}
+          clearTimeout(speechStopTimer);
+          speechStopTimer = setTimeout(() => {
+            if (activeRecognition) {
+              const rec = activeRecognition;
+              activeRecognition = null;
+              teardownRecognition(rec, true);
+              speechState.listening = false;
+              speechState.starting = false;
+              if (speechState.interim) {
+                const evalRes = scoreJapanesePronunciation([speechState.interim], card);
+                speechState.result = evalRes;
+                speechState.error = "";
+                if (recordInDrill) speakScores.push(evalRes.score);
+              } else {
+                speechState.error = "Didn't catch any speech — tap 🎙️ and try again.";
+              }
+              startMicCooldown(750);
+              render();
+            }
+          }, 800);
         }
         return;
       }
 
-      stopSpeechRecognition(false);
+      if (speechCooldownActive) {
+        showToast("Resetting iPhone mic — tap again in a second");
+        return;
+      }
+
+      if (activeRecognition) {
+        stopSpeechRecognition(false);
+        showToast("Resetting mic — tap 🎙️ once more");
+        render();
+        return;
+      }
 
       if (!SpeechRecAPI) {
         speechState = {
           listening: false,
+          starting: false,
           targetId: cardId,
           interim: "",
           result: null,
-          error: "Speech recognition isn't supported in this browser. Open TabiJP in iPhone Safari or Chrome to use 🎙️ Speak & Check."
+          error: "Browser mic API unavailable here. Use the iPhone Keyboard 🎤 Dictation box below!"
         };
         render();
         return;
       }
 
-      // Pause playback audio so the mic doesn't hear Kyoko
+      // Release <audio> cleanly so iOS AVAudioSession switches smoothly to microphone
       const audioEl = document.getElementById("jpAudio");
-      if (audioEl) { try { audioEl.pause(); } catch (e) {} }
+      if (audioEl) {
+        try {
+          audioEl.pause();
+          audioEl.removeAttribute("src");
+          audioEl.load();
+        } catch (e) {}
+      }
 
       const rec = new SpeechRecAPI();
       rec.lang = "ja-JP";
@@ -2096,24 +2197,42 @@
 
       let latestAlts = [];
       let finalized = false;
+      let started = false;
 
-      const finalize = () => {
+      const finalize = (errorMsg = "") => {
         if (finalized) return;
         finalized = true;
-        activeRecognition = null;
+        clearSpeechTimers();
+        if (activeRecognition === rec) activeRecognition = null;
+        teardownRecognition(rec, true);
         speechState.listening = false;
-        if (latestAlts.length > 0) {
+        speechState.starting = false;
+
+        if (errorMsg) {
+          speechState.error = errorMsg;
+        } else if (latestAlts.length > 0) {
           const evalRes = scoreJapanesePronunciation(latestAlts, card);
           speechState.result = evalRes;
           speechState.error = "";
           if (recordInDrill) speakScores.push(evalRes.score);
-        } else if (!speechState.error) {
+        } else {
           speechState.error = "Didn't catch any speech — tap 🎙️ and say the Japanese phrase clearly.";
         }
+        startMicCooldown(750);
+        render();
+      };
+
+      rec.onstart = () => {
+        started = true;
+        clearTimeout(speechStartTimer);
+        speechState.starting = false;
+        speechState.listening = true;
         render();
       };
 
       rec.onresult = event => {
+        started = true;
+        clearTimeout(speechStartTimer);
         const res = event.results[event.results.length - 1];
         if (!res) return;
         const alts = [];
@@ -2126,7 +2245,10 @@
           speechState.interim = alts[0];
         }
         if (res.isFinal) {
-          finalize();
+          // Properly close iOS mic session instead of abandoning it
+          try { rec.stop(); } catch (e) {}
+          clearTimeout(speechStopTimer);
+          speechStopTimer = setTimeout(() => finalize(), 450);
         } else {
           render();
         }
@@ -2134,43 +2256,62 @@
 
       rec.onerror = event => {
         const code = event.error || "";
+        let msg = "";
         if (code === "not-allowed" || code === "service-not-allowed") {
-          speechState.error = "Microphone or Speech Recognition was blocked. Check iPhone Settings → Safari → Microphone, or open TabiJP directly in Safari (iOS sometimes blocks mic in Home Screen mode).";
+          msg = "Mic blocked by Safari. Check Settings → Safari → Microphone, or use the iPhone Keyboard 🎤 box below.";
         } else if (code === "no-speech") {
-          speechState.error = "No speech detected — tap 🎙️ and speak right away.";
+          msg = "No speech detected — tap 🎙️ and speak right away.";
         } else if (code === "network") {
-          speechState.error = "Needs an internet connection for Apple Speech Recognition.";
+          msg = "Needs internet for Apple Speech Recognition.";
         } else if (code !== "aborted") {
-          speechState.error = "Could not listen (" + code + "). Tap 🎙️ to try again.";
+          msg = "Mic paused (" + code + "). Tap 🎙️ to try again or use iPhone Keyboard 🎤 below.";
         }
-        activeRecognition = null;
-        speechState.listening = false;
-        finalized = true;
-        render();
+        finalize(msg);
       };
 
       rec.onend = () => {
         finalize();
       };
 
+      activeRecognition = rec;
       speechState = {
         listening: true,
+        starting: true,
         targetId: cardId,
         interim: "",
         result: null,
         error: ""
       };
-      activeRecognition = rec;
-      render();
 
+      // CRITICAL FOR iOS SAFARI: call rec.start() synchronously BEFORE render()!
       try {
         rec.start();
       } catch (e) {
-        speechState.listening = false;
-        speechState.error = "Could not start microphone. Tap 🎙️ again.";
         activeRecognition = null;
+        teardownRecognition(rec, true);
+        speechState.listening = false;
+        speechState.starting = false;
+        speechState.error = "iPhone mic is busy — wait 1 second and tap 🎙️ again, or use iPhone Keyboard 🎤 below.";
+        startMicCooldown(900);
         render();
+        return;
       }
+
+      // Watchdogs so iOS Safari can NEVER hang forever
+      speechStartTimer = setTimeout(() => {
+        if (!started && activeRecognition === rec) {
+          finalize("iPhone Safari didn't open the mic (common after audio playback). Wait 1s and tap 🎙️ again, or use the iPhone Keyboard 🎤 box below!");
+        }
+      }, 2800);
+
+      speechMaxTimer = setTimeout(() => {
+        if (activeRecognition === rec) {
+          try { rec.stop(); } catch (e) {}
+          speechStopTimer = setTimeout(() => finalize(), 600);
+        }
+      }, 10000);
+
+      render();
     }
 
     function renderSpeechFeedback(card) {
@@ -2409,6 +2550,9 @@
     }
 
     function speakJapanese(text, forceSlow = null) {
+      // Ensure mic session is fully released before playing audio on iOS
+      if (activeRecognition) stopSpeechRecognition(false);
+
       const useSlow = forceSlow !== null ? forceSlow : state.settings.slowAudio;
       const rate = useSlow ? 0.75 : 1.0;
       const clipUrl = AUDIO_MAP[text];
@@ -2423,9 +2567,14 @@
           };
           audioEl.onloadedmetadata = applyRate;
           audioEl.onplay = applyRate;
-          audioEl.src = clipUrl;
+          const sameSrc = audioEl.getAttribute("src") === clipUrl && audioEl.readyState >= 1;
+          if (sameSrc) {
+            audioEl.currentTime = 0;
+          } else {
+            audioEl.setAttribute("src", clipUrl);
+            audioEl.load();
+          }
           applyRate();
-          audioEl.currentTime = 0;
           const playPromise = audioEl.play();
           if (playPromise && typeof playPromise.catch === "function") {
             playPromise.catch(() => speakFallbackTTS(text, useSlow));
@@ -2666,8 +2815,8 @@
             <div class="audio-row">
               <button class="audio-btn" onclick="speakCurrent(false)">🔊 Listen</button>
               <button class="audio-btn secondary" onclick="speakCurrent(true)">🐢 Slow</button>
-              <button class="audio-btn mic ${speechState.listening && speechState.targetId === card.id ? "listening" : ""}" onclick="toggleSpeechCheck('${card.id}', false)">
-                ${speechState.listening && speechState.targetId === card.id ? "⏹ Stop" : "🎙️ Speak"}
+              <button class="audio-btn mic ${speechState.listening && speechState.targetId === card.id ? "listening" : ""}" ${speechCooldownActive && !(speechState.listening && speechState.targetId === card.id) ? "disabled style='opacity:0.6'" : ""} onclick="toggleSpeechCheck('${card.id}', false)">
+                ${speechState.listening && speechState.targetId === card.id ? "⏹ Stop" : (speechCooldownActive ? "⏳ Wait" : "🎙️ Speak")}
               </button>
             </div>
 
@@ -2913,13 +3062,18 @@
               <button class="audio-btn secondary" onclick="speakJapanese('${escapeAttr(card.audioText || card.ja)}', true)">🐢 Slow</button>
             </div>
 
-            <button class="mic-big ${isListeningHere ? "listening" : ""}" onclick="toggleSpeechCheck('${card.id}', true)">
-              ${isListeningHere ? "🔴 Listening… Tap to Stop" : "🎙️ Tap &amp; Speak Japanese"}
+            <button class="mic-big ${isListeningHere ? "listening" : ""}" ${speechCooldownActive && !isListeningHere ? "disabled style='opacity:0.6'" : ""} onclick="toggleSpeechCheck('${card.id}', true)">
+              ${isListeningHere ? "🔴 Listening… Tap to Stop" : (speechCooldownActive ? "⏳ Resetting mic…" : "🎙️ Tap &amp; Speak Japanese")}
             </button>
 
             ${renderSpeechFeedback(card)}
 
-            <button class="btn btn-primary" style="margin-top:6px" onclick="nextDrill()">Next Phrase →</button>
+            <div style="display:flex; gap:6px; margin:8px 0 10px; align-items:center">
+              <input id="dictateInput" lang="ja" placeholder="Or tap here &amp; use iPhone keyboard 🎤" onkeydown="if(event.key==='Enter'){event.preventDefault();evaluateManualDictation('${card.id}','dictateInput',true);}" style="flex:1; min-height:42px; border:1.5px solid var(--border); border-radius:11px; padding:8px 11px; font-size:14px; background:var(--bg); color:var(--ink);" />
+              <button class="btn btn-soft btn-sm" style="min-height:42px" onclick="evaluateManualDictation('${card.id}', 'dictateInput', true)">Check</button>
+            </div>
+
+            <button class="btn btn-primary" style="margin-top:4px" onclick="nextDrill()">Next Phrase →</button>
           </div>
         `;
       } else if (activeDrill === "particles") {
