@@ -46,9 +46,10 @@ Read this file first when starting a **Remote (Cloud)** conversation on `wallkey
 1. **Generating new Japanese audio in a Linux Cloud VM:**
    - `mistakes_tool.py` currently uses macOS `say -v Kyoko` + `afconvert`, which won't exist on a Linux Remote Agent VM.
    - In the cloud VM, generate new `.m4a`/`.mp3` Japanese voice clips using `edge-tts` (`ja-JP-NanamiNeural` — free, super natural!), `gTTS`, or Gemini TTS, and register the new clip path in `audio/manifest.json` and `mistakes.json`.
-2. **iOS Safari Speech Recognition (`webkitSpeechRecognition`) Status:**
-   - `v4` (`index.html`) patched Safari `audioEl.load()` and post-`onend` `abort()` conflicts, added a `getUserMedia` mic-session reset, and added an **iPhone Keyboard 🎤 Dictation** input box in `Drills → 🎙️ Speak` (which bypasses Safari's WebKit bug and works 100% natively).
-   - **Next recommended upgrade if the user wants a 100%-reliable 1-tap mic button on iPhone:** Switch `🎙️ Speak` from `webkitSpeechRecognition` to `MediaRecorder` (`audio/mp4` on iOS Safari) + **Gemini Audio Pronunciation Coach** (user enters their own Gemini API key in ⚙️ Settings, stored locally in `localStorage`) for true syllable-level pronunciation scoring and feedback.
+2. **iOS Mic / Pronunciation Check Status (v5):**
+   - iOS WebKit's `webkitSpeechRecognition` (used by Safari *and* Chrome on iPhone) often only works once per page load — a platform bug.
+   - **v5 fix:** `🎙️` now uses **`MediaRecorder` (`audio/mp4` on iOS) + Gemini Pronunciation Coach** when a Gemini API key is saved in ⚙️ Settings (stored in `localStorage` key `tabijp_gemini_key`, never in backups). Mic tracks are stopped after every take so recording works repeatedly. Gemini (`gemini-helium`, Interactions API `v1beta`, `store:false`, JSON schema output) returns `heard_kana`, `heard_text`, `score`, `issues[]`, `summary`; the local kana diff is still shown. "▶️ My take" replays the recording.
+   - Without a key, it falls back to the old `webkitSpeechRecognition` path; the **iPhone Keyboard 🎤 Dictation** box in `Drills → 🎙️ Speak` remains as a fallback.
 3. **Sync Workflow:**
    - When the user says **"sync my mistakes"** or drops a **Duolingo screenshot**:
      1. Explain *why* the Japanese pattern works.

@@ -1175,6 +1175,23 @@
       </div>
 
       <div style="margin-top:16px">
+        <div class="setting-title" style="margin-bottom:6px">🎙️ Pronunciation Coach (Gemini)</div>
+        <div class="setting-desc" style="margin-bottom:8px">
+          Makes the 🎙️ button work every time on iPhone: it records your voice and Gemini scores it with tips.
+          Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+          Stored only on this device, never in backups.
+        </div>
+        <input id="setGeminiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste Gemini API key"
+          style="width:100%; box-sizing:border-box; min-height:42px; border:1.5px solid var(--border); border-radius:11px; padding:8px 11px; font-size:14px; background:var(--bg); color:var(--ink); margin-bottom:8px;" />
+        <div style="display:flex; gap:8px; margin-bottom:6px;">
+          <button class="btn btn-soft btn-sm" style="flex:1" onclick="saveGeminiKey()">Save</button>
+          <button class="btn btn-soft btn-sm" style="flex:1" onclick="testGeminiKey()">Test</button>
+          <button class="btn btn-soft btn-sm" style="flex:1" onclick="clearGeminiKey()">Remove</button>
+        </div>
+        <div id="geminiKeyStatus" class="setting-desc"></div>
+      </div>
+
+      <div style="margin-top:16px">
         <div class="setting-title" style="margin-bottom:6px">Progress Backup (iPhone / Mac)</div>
         <div class="setting-desc" style="margin-bottom:10px">Copy your backup text to save progress or move devices.</div>
         <div style="display:flex; gap:8px; margin-bottom:10px;">
@@ -2096,6 +2113,7 @@
 
     function stopSpeechRecognition(clearResult = false) {
       clearSpeechTimers();
+      if (activeRecorder) cancelCoachRecording();
       if (activeRecognition) {
         const rec = activeRecognition;
         activeRecognition = null;
@@ -2109,6 +2127,7 @@
         speechState.targetId = null;
         speechState.result = null;
         speechState.error = "";
+        speechState.analyzing = false;
       }
     }
 
@@ -2135,7 +2154,22 @@
       render();
     }
 
+    // Entry point for every 🎙️ button.
+    // Uses MediaRecorder + Gemini coach when available (reliable on iPhone, works every tap),
+    // otherwise falls back to the browser's built-in speech recognition.
     function toggleSpeechCheck(cardId, recordInDrill = false) {
+      if (canUseGeminiCoach()) {
+        toggleCoachRecording(cardId, recordInDrill);
+        return;
+      }
+      if (IS_IOS && !getGeminiKey() && !speechState.listening && !coachTipShown) {
+        coachTipShown = true;
+        showToast("Tip: add a Gemini key in ⚙️ Settings for a reliable iPhone mic");
+      }
+      toggleSpeechCheckLegacy(cardId, recordInDrill);
+    }
+
+    function toggleSpeechCheckLegacy(cardId, recordInDrill = false) {
       const card = getAllCards().find(c => c.id === cardId);
       if (!card) return;
 
@@ -2329,9 +2363,448 @@
       render();
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // Gemini Pronunciation Coach (MediaRecorder → Gemini API)
+    // iOS WebKit's speechRecognition often only works once per page load.
+    // Plain audio recording (getUserMedia + MediaRecorder) works every time
+    // as long as we stop the mic tracks after each take, so we record a clip
+    // and let Gemini transcribe + grade it.
+    // ─────────────────────────────────────────────────────────────
+    const GEMINI_KEY_STORAGE = "tabijp_gemini_key"; // kept out of the progress backup on purpose
+    const GEMINI_MODEL = "gemini-helium";
+    const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+    const COACH_MAX_MS = 8000;
+    const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    let coachTipShown = false;
+    let activeRecorder = null;   // { recorder, stream, cardId, recordInDrill, chunks, discard, startedAt }
+    let coachMaxTimer = null;
+    let lastRecordingUrl = null;
+    let lastRecordingCardId = null;
+
+    function getGeminiKey() {
+      try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (e) { return ""; }
+    }
+
+    function canUseGeminiCoach() {
+      return !!(getGeminiKey() && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    }
+
+    function pickRecorderMime() {
+      const prefs = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/ogg"];
+      if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+      return prefs.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || "";
+    }
+
+    // Map browser container types to MIME types Gemini accepts
+    function geminiAudioMime(blobType) {
+      const base = String(blobType || "").split(";")[0].trim().toLowerCase();
+      if (base === "audio/mp4" || base === "video/mp4" || base === "audio/x-m4a") return "audio/m4a";
+      if (base === "audio/webm" || base === "video/webm") return "audio/webm";
+      if (base === "audio/ogg") return "audio/ogg";
+      if (base === "audio/aac") return "audio/aac";
+      if (base === "audio/wav" || base === "audio/x-wav") return "audio/wav";
+      return IS_IOS ? "audio/m4a" : "audio/webm";
+    }
+
+    function releaseRecorderStream(rs) {
+      if (!rs || !rs.stream) return;
+      try { rs.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      rs.stream = null;
+    }
+
+    function cancelCoachRecording() {
+      clearTimeout(coachMaxTimer);
+      coachMaxTimer = null;
+      if (!activeRecorder) return;
+      const rs = activeRecorder;
+      activeRecorder = null;
+      rs.discard = true;
+      try { if (rs.recorder && rs.recorder.state !== "inactive") rs.recorder.stop(); } catch (e) {}
+      releaseRecorderStream(rs);
+    }
+
+    function stopCoachRecording() {
+      clearTimeout(coachMaxTimer);
+      coachMaxTimer = null;
+      if (!activeRecorder) return;
+      const rs = activeRecorder;
+      try {
+        if (rs.recorder && rs.recorder.state !== "inactive") rs.recorder.stop();
+        else releaseRecorderStream(rs);
+      } catch (e) {
+        releaseRecorderStream(rs);
+      }
+    }
+
+    async function toggleCoachRecording(cardId, recordInDrill = false) {
+      const card = getAllCards().find(c => c.id === cardId);
+      if (!card) return;
+
+      if (speechState.analyzing) {
+        showToast("Still checking your last take…");
+        return;
+      }
+      // Tap while recording this card -> stop & analyze
+      if (activeRecorder && activeRecorder.cardId === cardId) {
+        stopCoachRecording();
+        return;
+      }
+      // Recording a different card -> discard that take first
+      if (activeRecorder) cancelCoachRecording();
+
+      const audioEl = document.getElementById("jpAudio");
+      if (audioEl && !audioEl.paused) { try { audioEl.pause(); } catch (e) {} }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+
+      const rs = { recorder: null, stream: null, cardId, recordInDrill, chunks: [], discard: false, startedAt: 0 };
+      activeRecorder = rs;
+      speechState = { listening: true, starting: true, analyzing: false, targetId: cardId, interim: "", result: null, error: "", mode: "coach" };
+      render();
+
+      try {
+        rs.stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+      } catch (e) {
+        if (activeRecorder === rs) activeRecorder = null;
+        const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+        speechState.listening = false;
+        speechState.starting = false;
+        speechState.error = denied
+          ? "Microphone permission denied. On iPhone: Settings → Safari (or Chrome) → Microphone → Allow, then reload."
+          : "Couldn't open the microphone (" + (e && e.name || "error") + "). Try again.";
+        render();
+        return;
+      }
+
+      // User may have cancelled (tab switch etc.) while permission prompt was open
+      if (activeRecorder !== rs || rs.discard) {
+        releaseRecorderStream(rs);
+        return;
+      }
+
+      const mime = pickRecorderMime();
+      try {
+        rs.recorder = mime ? new MediaRecorder(rs.stream, { mimeType: mime }) : new MediaRecorder(rs.stream);
+      } catch (e) {
+        releaseRecorderStream(rs);
+        activeRecorder = null;
+        speechState.listening = false;
+        speechState.starting = false;
+        speechState.error = "This browser can't record audio (" + (e && e.name || "error") + ").";
+        render();
+        return;
+      }
+
+      rs.recorder.ondataavailable = ev => { if (ev.data && ev.data.size) rs.chunks.push(ev.data); };
+      rs.recorder.onstop = () => {
+        // Always release the mic so iOS lets us record again next time
+        releaseRecorderStream(rs);
+        if (activeRecorder === rs) activeRecorder = null;
+        clearTimeout(coachMaxTimer);
+        if (rs.discard) return;
+        const durationMs = Date.now() - rs.startedAt;
+        const blob = new Blob(rs.chunks, { type: (rs.recorder && rs.recorder.mimeType) || mime || "audio/mp4" });
+        handleCoachRecording(card, blob, durationMs, rs.recordInDrill);
+      };
+      rs.recorder.onerror = ev => {
+        releaseRecorderStream(rs);
+        if (activeRecorder === rs) activeRecorder = null;
+        speechState.listening = false;
+        speechState.starting = false;
+        speechState.error = "Recording error (" + ((ev && ev.error && ev.error.name) || "unknown") + "). Tap 🎙️ to try again.";
+        render();
+      };
+
+      rs.startedAt = Date.now();
+      rs.recorder.start(250);
+      speechState.starting = false;
+      speechState.listening = true;
+      coachMaxTimer = setTimeout(() => { if (activeRecorder === rs) stopCoachRecording(); }, COACH_MAX_MS);
+      render();
+    }
+
+    async function handleCoachRecording(card, blob, durationMs, recordInDrill) {
+      speechState.listening = false;
+      speechState.starting = false;
+
+      if (!blob || blob.size < 1200 || durationMs < 500) {
+        speechState.error = "That was too short — tap 🎙️, say the phrase, then tap Stop.";
+        render();
+        return;
+      }
+
+      if (lastRecordingUrl) { try { URL.revokeObjectURL(lastRecordingUrl); } catch (e) {} }
+      lastRecordingUrl = URL.createObjectURL(blob);
+      lastRecordingCardId = card.id;
+
+      speechState.analyzing = true;
+      speechState.error = "";
+      render();
+
+      try {
+        const b64 = await blobToBase64(blob);
+        const coach = await askGeminiCoach(card, b64, geminiAudioMime(blob.type));
+        if (speechState.targetId !== card.id) return; // user moved on
+
+        const heardCandidates = [coach.heard_kana, coach.heard_text].filter(s => s && String(s).trim());
+        let evalRes;
+        if (heardCandidates.length) {
+          evalRes = scoreJapanesePronunciation(heardCandidates, card);
+        } else {
+          evalRes = { score: 0, heard: "", targetNorm: normalizeJpForScore(card.ja || ""), spokenNorm: "", diff: alignKanaDiff(normalizeJpForScore(card.ja || ""), "") };
+        }
+        evalRes.kanaScore = evalRes.score;
+        if (Number.isFinite(coach.score)) evalRes.score = Math.max(0, Math.min(100, Math.round(coach.score)));
+        evalRes.heard = coach.heard_text || coach.heard_kana || evalRes.heard || "(nothing recognised)";
+        evalRes.coach = coach;
+
+        speechState.analyzing = false;
+        speechState.result = evalRes;
+        speechState.error = "";
+        if (recordInDrill) speakScores.push(evalRes.score);
+      } catch (e) {
+        if (speechState.targetId !== card.id) return;
+        speechState.analyzing = false;
+        speechState.error = e && e.userMessage ? e.userMessage : ("Coach error: " + (e && e.message || e));
+      }
+      render();
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(",")[1] || "");
+        r.onerror = () => reject(r.error || new Error("read failed"));
+        r.readAsDataURL(blob);
+      });
+    }
+
+    function coachError(msg) {
+      const e = new Error(msg);
+      e.userMessage = msg;
+      return e;
+    }
+
+    async function askGeminiCoach(card, audioB64, mimeType) {
+      const key = getGeminiKey();
+      if (!key) throw coachError("Add your Gemini API key in ⚙️ Settings first.");
+
+      const target = card.ja || card.audioText || "";
+      const prompt = [
+        "You are a friendly Japanese pronunciation coach for an English-speaking beginner (pre-JLPT N5) preparing for travel in Japan.",
+        "The learner tried to say this target phrase:",
+        `- Japanese: ${target}`,
+        card.kanji && card.kanji !== target ? `- With kanji: ${card.kanji}` : "",
+        card.romaji ? `- Romaji: ${card.romaji}` : "",
+        (card.meaning || card.prompt) ? `- Meaning: ${card.meaning || card.prompt}` : "",
+        "",
+        "Listen to the attached recording and:",
+        "1. heard_kana: write EXACTLY what you heard in hiragana/katakana, mora by mora. Do NOT correct it toward the target — if they said 'sumimasen' as 'sumimasn' or dropped a long vowel or small っ, reflect that.",
+        "2. heard_text: the same in natural Japanese spelling.",
+        "3. score: 0-100 for pronunciation accuracy vs the target (mora, long vowels, small っ, ん, vowel quality, the Japanese r, rhythm). 90+ = a Japanese listener understands instantly. If there is no speech or it's not Japanese, score 0 and leave heard fields empty.",
+        "4. issues: up to 3 most important problems, each with the specific part (in kana), what went wrong, and a short practical tip. Empty list if it was great.",
+        "5. summary: one short encouraging sentence in English.",
+        "Keep everything brief and beginner-friendly."
+      ].filter(Boolean).join("\n");
+
+      const body = {
+        model: GEMINI_MODEL,
+        store: false,
+        input: [
+          { type: "text", text: prompt },
+          { type: "audio", data: audioB64, mime_type: mimeType }
+        ],
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              heard_kana: { type: "string" },
+              heard_text: { type: "string" },
+              score: { type: "integer" },
+              issues: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    part: { type: "string" },
+                    problem: { type: "string" },
+                    tip: { type: "string" }
+                  },
+                  required: ["part", "problem", "tip"]
+                }
+              },
+              summary: { type: "string" }
+            },
+            required: ["heard_kana", "heard_text", "score", "issues", "summary"]
+          }
+        }
+      };
+
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 30000);
+      let res;
+      try {
+        res = await fetch(GEMINI_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+      } catch (e) {
+        throw coachError(e && e.name === "AbortError" ? "Gemini took too long — check your connection and try again." : "Network error reaching Gemini — are you online?");
+      } finally {
+        clearTimeout(to);
+      }
+
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (Array.isArray(data)) data = data[0] || null; // error bodies can be wrapped in an array
+      if (!res.ok) {
+        const apiMsg = data && data.error && data.error.message ? data.error.message : ("HTTP " + res.status);
+        if (res.status === 400 && /api key/i.test(apiMsg)) throw coachError("Gemini rejected the API key. Re-check it in ⚙️ Settings.");
+        if (res.status === 401 || res.status === 403) throw coachError("Gemini API key not authorised (" + res.status + "). Re-check it in ⚙️ Settings.");
+        if (res.status === 429) throw coachError("Gemini quota/rate limit hit — wait a minute and try again.");
+        throw coachError("Gemini error: " + apiMsg);
+      }
+
+      const text = extractInteractionText(data);
+      if (!text) throw coachError("Gemini returned no feedback — try again.");
+      let parsed;
+      try {
+        parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+      } catch (e) {
+        throw coachError("Couldn't read Gemini's feedback — try again.");
+      }
+      return {
+        heard_kana: String(parsed.heard_kana || "").trim(),
+        heard_text: String(parsed.heard_text || "").trim(),
+        score: Number(parsed.score),
+        issues: Array.isArray(parsed.issues) ? parsed.issues.slice(0, 3) : [],
+        summary: String(parsed.summary || "").trim()
+      };
+    }
+
+    function extractInteractionText(data) {
+      if (!data) return "";
+      if (typeof data.output_text === "string" && data.output_text) return data.output_text;
+      const steps = Array.isArray(data.steps) ? data.steps : [];
+      for (let i = steps.length - 1; i >= 0; i--) {
+        const s = steps[i];
+        if (s && s.type === "model_output" && Array.isArray(s.content)) {
+          const t = s.content.filter(c => c && c.type === "text" && c.text).map(c => c.text).join("");
+          if (t) return t;
+        }
+      }
+      // Older response shape fallback
+      const outs = Array.isArray(data.outputs) ? data.outputs : [];
+      const t = outs.filter(o => o && o.type === "text" && o.text).map(o => o.text).join("");
+      return t || "";
+    }
+
+    function playMyRecording() {
+      if (!lastRecordingUrl) return;
+      const audioEl = document.getElementById("jpAudio");
+      if (!audioEl) return;
+      try {
+        audioEl.pause();
+        audioEl.onloadedmetadata = null;
+        audioEl.onplay = null;
+        audioEl.setAttribute("src", lastRecordingUrl);
+        audioEl.load();
+        audioEl.defaultPlaybackRate = 1.0;
+        audioEl.playbackRate = 1.0;
+        const p = audioEl.play();
+        if (p && p.catch) p.catch(() => showToast("Tap again to play your recording"));
+      } catch (e) {
+        showToast("Couldn't play your recording");
+      }
+    }
+
+    // Gemini key settings
+    function saveGeminiKey() {
+      const inp = document.getElementById("setGeminiKey");
+      const v = (inp && inp.value || "").trim();
+      try {
+        if (v) localStorage.setItem(GEMINI_KEY_STORAGE, v);
+        else localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (e) {}
+      refreshGeminiKeyStatus();
+      showToast(v ? "Gemini key saved on this device" : "Gemini key removed");
+      render();
+    }
+
+    function clearGeminiKey() {
+      try { localStorage.removeItem(GEMINI_KEY_STORAGE); } catch (e) {}
+      const inp = document.getElementById("setGeminiKey");
+      if (inp) inp.value = "";
+      refreshGeminiKeyStatus();
+      showToast("Gemini key removed");
+      render();
+    }
+
+    async function testGeminiKey() {
+      const inp = document.getElementById("setGeminiKey");
+      const v = (inp && inp.value || "").trim() || getGeminiKey();
+      const statusEl = document.getElementById("geminiKeyStatus");
+      if (!v) { if (statusEl) statusEl.textContent = "Enter a key first."; return; }
+      if (statusEl) statusEl.textContent = "Testing…";
+      try {
+        const res = await fetch(GEMINI_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": v },
+          body: JSON.stringify({ model: GEMINI_MODEL, store: false, input: "Reply with the single word: OK" })
+        });
+        let data = await res.json().catch(() => null);
+        if (Array.isArray(data)) data = data[0] || null;
+        if (res.ok) {
+          if (statusEl) statusEl.textContent = "✅ Key works! (" + GEMINI_MODEL + ")";
+        } else {
+          const msg = data && data.error && data.error.message ? data.error.message : "HTTP " + res.status;
+          if (statusEl) statusEl.textContent = "❌ " + msg;
+        }
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "❌ Network error — are you online?";
+      }
+    }
+
+    function refreshGeminiKeyStatus() {
+      const statusEl = document.getElementById("geminiKeyStatus");
+      if (!statusEl) return;
+      const k = getGeminiKey();
+      statusEl.textContent = k
+        ? "Saved on this device (…" + k.slice(-4) + "). 🎙️ uses the Gemini coach."
+        : "No key saved — 🎙️ uses the browser's built-in recognizer (unreliable on iPhone).";
+    }
+
     function renderSpeechFeedback(card) {
       if (speechState.targetId !== card.id) return "";
+      if (speechState.analyzing) {
+        return `
+          <div class="speech-panel">
+            <div class="speech-top">
+              <strong>⏳ Coach is listening to your take…</strong>
+            </div>
+            <div class="speech-heard"><span style="color:var(--ink-muted)">Usually takes a few seconds.</span></div>
+          </div>
+        `;
+      }
       if (speechState.listening) {
+        if (speechState.mode === "coach") {
+          return `
+            <div class="speech-panel">
+              <div class="speech-top">
+                <strong>${speechState.starting ? "🎙️ Opening mic…" : "🔴 Recording (日本語)…"}</strong>
+                <span style="font-size:12px; color:var(--ink-muted)">Tap Stop when done (max ${COACH_MAX_MS / 1000}s)</span>
+              </div>
+            </div>
+          `;
+        }
+
         return `
           <div class="speech-panel">
             <div class="speech-top">
@@ -2343,7 +2816,7 @@
         `;
       }
       if (speechState.error) {
-        return `<div class="speech-panel low">⚠️ ${escapeHtml(speechState.error)}</div>`;
+        return `<div class="speech-panel low">⚠️ ${escapeHtml(speechState.error)}${lastRecordingUrl && lastRecordingCardId === card.id && speechState.mode === "coach" ? `<div style="margin-top:8px"><button class="btn btn-soft btn-sm" onclick="playMyRecording()">▶️ Play my take</button></div>` : ""}</div>`;
       }
       if (!speechState.result) return "";
 
@@ -2352,16 +2825,32 @@
       const label = r.score >= 88 ? "🎉 Spot on!" : (r.score >= 65 ? "👍 Close! Try once more" : "🔁 Let's refine it");
       const diffHtml = r.diff.map(d => `<span class="${d.ok ? "char-ok" : "char-miss"}">${escapeHtml(d.ch)}</span>`).join("");
       const isMistake = getCardProgress(card).isMistake;
+      const c = r.coach;
+      const coachHtml = c ? `
+          ${c.heard_kana && c.heard_kana !== r.heard ? `<div class="speech-heard" style="margin-top:-2px">Kana: <strong>${escapeHtml(c.heard_kana)}</strong></div>` : ""}
+          ${c.summary ? `<div style="font-size:13px; margin:6px 0 4px">💬 ${escapeHtml(c.summary)}</div>` : ""}
+          ${c.issues && c.issues.length ? `
+            <ul style="margin:4px 0 6px; padding-left:18px; font-size:13px; line-height:1.45">
+              ${c.issues.map(i => `<li><strong>${escapeHtml(i.part || "")}</strong> — ${escapeHtml(i.problem || "")}${i.tip ? `<br/><span style="color:var(--ink-muted)">💡 ${escapeHtml(i.tip)}</span>` : ""}</li>`).join("")}
+            </ul>` : ""}
+      ` : "";
+      const playMine = c && lastRecordingUrl && lastRecordingCardId === card.id ? `
+          <div class="audio-row" style="margin-top:8px">
+            <button class="audio-btn secondary" onclick="playMyRecording()">▶️ My take</button>
+            <button class="audio-btn" onclick="speakById('${card.id}')">🔊 Native</button>
+          </div>` : "";
 
       return `
         <div class="speech-panel ${tier}">
           <div class="speech-top">
             <strong>${label}</strong>
-            <span class="score-pill">${r.score}% match</span>
+            <span class="score-pill">${r.score}%${c ? "" : " match"}</span>
           </div>
-          <div class="speech-heard">iPhone heard: <strong>${escapeHtml(r.heard)}</strong></div>
+          <div class="speech-heard">${c ? "Gemini heard" : "iPhone heard"}: <strong>${escapeHtml(r.heard)}</strong></div>
+          ${coachHtml}
           <div style="font-size:11.5px; color:var(--ink-muted)">Kana accuracy check (green = matched):</div>
           <div class="kana-diff">${diffHtml}</div>
+          ${playMine}
           ${r.score < 80 && !isMistake ? `
             <button class="btn btn-vermilion btn-sm" style="margin-top:10px; width:100%" onclick="flagCardMistake('${card.id}')">🎯 Save to Mistakes for Extra Practice</button>
           ` : ""}
@@ -2566,7 +3055,7 @@
 
     function speakJapanese(text, forceSlow = null) {
       // Ensure mic session is fully released before playing audio on iOS
-      if (activeRecognition) stopSpeechRecognition(false);
+      if (activeRecognition || activeRecorder) stopSpeechRecognition(false);
 
       const useSlow = forceSlow !== null ? forceSlow : state.settings.slowAudio;
       const rate = useSlow ? 0.75 : 1.0;
@@ -2830,8 +3319,8 @@
             <div class="audio-row">
               <button class="audio-btn" onclick="speakCurrent(false)">🔊 Listen</button>
               <button class="audio-btn secondary" onclick="speakCurrent(true)">🐢 Slow</button>
-              <button class="audio-btn mic ${speechState.listening && speechState.targetId === card.id ? "listening" : ""}" ${speechCooldownActive && !(speechState.listening && speechState.targetId === card.id) ? "disabled style='opacity:0.6'" : ""} onclick="toggleSpeechCheck('${card.id}', false)">
-                ${speechState.listening && speechState.targetId === card.id ? "⏹ Stop" : (speechCooldownActive ? "⏳ Wait" : "🎙️ Speak")}
+              <button class="audio-btn mic ${speechState.listening && speechState.targetId === card.id ? "listening" : ""}" ${(speechCooldownActive || speechState.analyzing) && !(speechState.listening && speechState.targetId === card.id) ? "disabled style='opacity:0.6'" : ""} onclick="toggleSpeechCheck('${card.id}', false)">
+                ${speechState.listening && speechState.targetId === card.id ? "⏹ Stop" : (speechState.analyzing ? "⏳ Checking…" : (speechCooldownActive ? "⏳ Wait" : "🎙️ Speak"))}
               </button>
             </div>
 
@@ -3077,8 +3566,8 @@
               <button class="audio-btn secondary" onclick="speakJapanese('${escapeAttr(card.audioText || card.ja)}', true)">🐢 Slow</button>
             </div>
 
-            <button class="mic-big ${isListeningHere ? "listening" : ""}" ${speechCooldownActive && !isListeningHere ? "disabled style='opacity:0.6'" : ""} onclick="toggleSpeechCheck('${card.id}', true)">
-              ${isListeningHere ? "🔴 Listening… Tap to Stop" : (speechCooldownActive ? "⏳ Resetting mic…" : "🎙️ Tap &amp; Speak Japanese")}
+            <button class="mic-big ${isListeningHere ? "listening" : ""}" ${(speechCooldownActive || speechState.analyzing) && !isListeningHere ? "disabled style='opacity:0.6'" : ""} onclick="toggleSpeechCheck('${card.id}', true)">
+              ${isListeningHere ? (speechState.mode === "coach" ? "🔴 Recording… Tap to Stop" : "🔴 Listening… Tap to Stop") : (speechState.analyzing ? "⏳ Checking your take…" : (speechCooldownActive ? "⏳ Resetting mic…" : "🎙️ Tap &amp; Speak Japanese"))}
             </button>
 
             ${renderSpeechFeedback(card)}
@@ -3300,6 +3789,8 @@
         document.getElementById("setKanji").checked = state.settings.showKanji;
         document.getElementById("setAutoAudio").checked = state.settings.autoAudio;
         document.getElementById("setSlowAudio").checked = state.settings.slowAudio;
+        document.getElementById("setGeminiKey").value = "";
+        refreshGeminiKeyStatus();
       }
       document.getElementById(id).classList.add("open");
     }
