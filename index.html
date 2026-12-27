@@ -1062,7 +1062,7 @@
         <div class="brand-badge">旅</div>
         <div>
           <div class="brand-title">TabiJP</div>
-          <div class="brand-sub">Travel Japanese · Mistake SRS</div>
+          <div class="brand-sub">Travel Japanese · Mistake SRS · v4</div>
         </div>
       </div>
       <div class="top-actions">
@@ -2058,7 +2058,7 @@
       speechStartTimer = speechMaxTimer = speechStopTimer = null;
     }
 
-    function teardownRecognition(rec, useAbort = true) {
+    function detachRecognition(rec) {
       if (!rec) return;
       rec.onstart = null;
       rec.onresult = null;
@@ -2066,9 +2066,22 @@
       rec.onend = null;
       rec.onspeechend = null;
       rec.onaudioend = null;
+    }
+
+    function teardownRecognition(rec, useAbort = true) {
+      if (!rec) return;
+      detachRecognition(rec);
       try {
         if (useAbort) rec.abort();
         else rec.stop();
+      } catch (e) {}
+    }
+
+    async function resetIosMicSession() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(t => t.stop());
       } catch (e) {}
     }
 
@@ -2179,14 +2192,10 @@
         return;
       }
 
-      // Release <audio> cleanly so iOS AVAudioSession switches smoothly to microphone
+      // Pause <audio> only if currently playing (never call audioEl.load() before mic start on iOS!)
       const audioEl = document.getElementById("jpAudio");
-      if (audioEl) {
-        try {
-          audioEl.pause();
-          audioEl.removeAttribute("src");
-          audioEl.load();
-        } catch (e) {}
+      if (audioEl && !audioEl.paused) {
+        try { audioEl.pause(); } catch (e) {}
       }
 
       const rec = new SpeechRecAPI();
@@ -2199,12 +2208,17 @@
       let finalized = false;
       let started = false;
 
-      const finalize = (errorMsg = "") => {
+      const finalize = (errorMsg = "", fromNaturalEnd = false) => {
         if (finalized) return;
         finalized = true;
         clearSpeechTimers();
         if (activeRecognition === rec) activeRecognition = null;
-        teardownRecognition(rec, true);
+        if (fromNaturalEnd) {
+          // Do NOT call abort() after natural onend on iOS Safari
+          detachRecognition(rec);
+        } else {
+          teardownRecognition(rec, true);
+        }
         speechState.listening = false;
         speechState.starting = false;
 
@@ -2218,7 +2232,7 @@
         } else {
           speechState.error = "Didn't catch any speech — tap 🎙️ and say the Japanese phrase clearly.";
         }
-        startMicCooldown(750);
+        startMicCooldown(800);
         render();
       };
 
@@ -2245,10 +2259,9 @@
           speechState.interim = alts[0];
         }
         if (res.isFinal) {
-          // Properly close iOS mic session instead of abandoning it
           try { rec.stop(); } catch (e) {}
           clearTimeout(speechStopTimer);
-          speechStopTimer = setTimeout(() => finalize(), 450);
+          speechStopTimer = setTimeout(() => finalize("", false), 450);
         } else {
           render();
         }
@@ -2264,13 +2277,13 @@
         } else if (code === "network") {
           msg = "Needs internet for Apple Speech Recognition.";
         } else if (code !== "aborted") {
-          msg = "Mic paused (" + code + "). Tap 🎙️ to try again or use iPhone Keyboard 🎤 below.";
+          msg = "Safari mic error (" + code + "). Try again or use the iPhone Keyboard 🎤 box below.";
         }
-        finalize(msg);
+        finalize(msg, false);
       };
 
       rec.onend = () => {
-        finalize();
+        finalize("", true);
       };
 
       activeRecognition = rec;
@@ -2283,7 +2296,7 @@
         error: ""
       };
 
-      // CRITICAL FOR iOS SAFARI: call rec.start() synchronously BEFORE render()!
+      // Call rec.start() synchronously BEFORE render() to preserve iOS user gesture
       try {
         rec.start();
       } catch (e) {
@@ -2291,23 +2304,25 @@
         teardownRecognition(rec, true);
         speechState.listening = false;
         speechState.starting = false;
-        speechState.error = "iPhone mic is busy — wait 1 second and tap 🎙️ again, or use iPhone Keyboard 🎤 below.";
+        speechState.error = "iPhone Safari mic locked (" + (e.name || "busy") + "). Resetting mic — tap 🎙️ again in 1s, or use the iPhone Keyboard 🎤 box below.";
+        resetIosMicSession();
         startMicCooldown(900);
         render();
         return;
       }
 
-      // Watchdogs so iOS Safari can NEVER hang forever
+      // Watchdog: if iOS Safari silently refuses to open mic on 2nd attempt, kick AVAudioSession via getUserMedia
       speechStartTimer = setTimeout(() => {
         if (!started && activeRecognition === rec) {
-          finalize("iPhone Safari didn't open the mic (common after audio playback). Wait 1s and tap 🎙️ again, or use the iPhone Keyboard 🎤 box below!");
+          resetIosMicSession();
+          finalize("iPhone Safari stalled opening the mic on this try (Apple WebKit bug). Mic reset triggered — wait 1s & tap 🎙️ again, or use the iPhone Keyboard 🎤 box below (works 100% of the time!).", false);
         }
-      }, 2800);
+      }, 2400);
 
       speechMaxTimer = setTimeout(() => {
         if (activeRecognition === rec) {
           try { rec.stop(); } catch (e) {}
-          speechStopTimer = setTimeout(() => finalize(), 600);
+          speechStopTimer = setTimeout(() => finalize("", false), 600);
         }
       }, 10000);
 
